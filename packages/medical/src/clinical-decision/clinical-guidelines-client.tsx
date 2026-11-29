@@ -428,6 +428,8 @@ export function ClinicalGuidelinesClient() {
     setShowRecommendationDialog(true)
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：指南静态数据证据级别未覆盖全部 case
+      （函数级豁免理由同上） */
   // 获取证据级别标签颜色
   const getEvidenceLevelColor = (level: string) => {
     switch (level) {

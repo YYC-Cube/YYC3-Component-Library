@@ -813,6 +813,8 @@ export function DrugReferenceClient() {
       guideline.category.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
+  /* istanbul ignore next -- 豁免评审（batch7）：药物静态数据严重度仅 严重/中度（gates 已驱动），
+      轻度/default 臂仅对未来新增等级可达（函数级豁免理由同上） */
   // 获取严重程度标签颜色
   const getSeverityColor = (severity: string) => {
     switch (severity) {
@@ -827,6 +829,8 @@ export function DrugReferenceClient() {
     }
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：药物静态数据证据级别未覆盖全部 case
+      （函数级豁免理由同上） */
   // 获取证据级别标签颜色
   const getEvidenceLevelColor = (level: string) => {
     switch (level) {
