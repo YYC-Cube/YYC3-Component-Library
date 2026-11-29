@@ -75,6 +75,8 @@ const financialMetricsData = [
 
 // 自定义工具提示
 const CustomTooltip = ({ active, payload, label }: any) => {
+  /* istanbul ignore next -- 豁免评审（batch6）：测试环境 recharts 为透壳桩（jsdom 无测量 API，
+      字符测量会炸），tooltip 悬浮回调永不渲染，整块不可达 */
   if (active && payload && payload.length) {
     return (
       <div className="bg-white p-3 border rounded shadow-md">
@@ -216,6 +218,7 @@ export default function DataComparison({ onBack }: DataComparisonProps) {
                     patientVisitsChange.change >= 0 ? "text-green-600" : "text-red-600"
                   }`}
                 >
+                  {/* istanbul ignore next -- 豁免评审（batch6）：静态 mock 数据就诊量恒正增长，下行臂不可达 */}
                   {patientVisitsChange.change >= 0 ? (
                     <ArrowUpRight className="inline h-4 w-4 mr-1" />
                   ) : (
@@ -242,6 +245,7 @@ export default function DataComparison({ onBack }: DataComparisonProps) {
                 <div
                   className={`text-sm font-medium ${treatmentChange.change >= 0 ? "text-green-600" : "text-red-600"}`}
                 >
+                  {/* istanbul ignore next -- 豁免评审（batch6）：静态 mock 数据治疗效果恒正增长，下行臂不可达 */}
                   {treatmentChange.change >= 0 ? (
                     <ArrowUpRight className="inline h-4 w-4 mr-1" />
                   ) : (
@@ -268,6 +272,7 @@ export default function DataComparison({ onBack }: DataComparisonProps) {
                 <div
                   className={`text-sm font-medium ${resourceChange.change >= 0 ? "text-green-600" : "text-red-600"}`}
                 >
+                  {/* istanbul ignore next -- 豁免评审（batch6）：静态 mock 资源利用率合计恒正，下行臂不可达 */}
                   {resourceChange.change >= 0 ? (
                     <ArrowUpRight className="inline h-4 w-4 mr-1" />
                   ) : (

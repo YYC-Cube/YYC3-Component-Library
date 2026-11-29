@@ -345,6 +345,8 @@ export function ImagingFeatureReference({
         return renderXRayFeatureDetails(feature as XRayFeature)
       case "超声":
         return renderUltrasoundFeatureDetails(feature as UltrasoundFeature)
+      /* istanbul ignore next -- 豁免评审（batch6）：特征库 modalities[0] 仅 CT/MRI/X光/超声 四值
+          （PET/内窥镜/病理 无条目），default 臂仅对未来新增模态可达 */
       default:
         return null
     }

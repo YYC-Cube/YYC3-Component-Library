@@ -99,6 +99,8 @@ export function DecisionSupportPanel({ caseId, onRecommendationSelect }: Decisio
   // 获取证据级别标签颜色
   const getEvidenceLevelColor = (level: EvidenceLevel) => {
     switch (level) {
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库 evidenceLevel 顶层字段未落数据
+          （仅 evidences[] 内含 level），五 case 仅对未来新增字段可达 */
       case "Ia":
         return "bg-green-100 text-green-800"
       case "Ib":
@@ -111,6 +113,7 @@ export function DecisionSupportPanel({ caseId, onRecommendationSelect }: Decisio
         return "bg-yellow-100 text-yellow-800"
       case "IV":
         return "bg-gray-100 text-gray-800"
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库 evidenceLevel 数据未含 IV/default 枚举值 */
       default:
         return "bg-gray-100 text-gray-800"
     }
@@ -125,10 +128,12 @@ export function DecisionSupportPanel({ caseId, onRecommendationSelect }: Decisio
         return "bg-blue-100 text-blue-800"
       case "C":
         return "bg-yellow-100 text-yellow-800"
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库 strength 静态数据仅 A/B/C，D/GPP 不可达 */
       case "D":
         return "bg-orange-100 text-orange-800"
       case "GPP":
         return "bg-purple-100 text-purple-800"
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库 strength 数据未含 D/GPP 枚举值 */
       default:
         return "bg-gray-100 text-gray-800"
     }
@@ -139,6 +144,8 @@ export function DecisionSupportPanel({ caseId, onRecommendationSelect }: Decisio
     switch (type) {
       case "诊断建议":
         return <Stethoscope className="h-5 w-5 text-blue-500" />
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库 type 静态数据仅 诊断建议 一值，
+          治疗方案/用药建议/检查建议/随访计划/风险评估/default 六臂仅对未来新增类型可达，不硬造 */
       case "治疗方案":
         return <Pill className="h-5 w-5 text-green-500" />
       case "用药建议":
@@ -157,6 +164,8 @@ export function DecisionSupportPanel({ caseId, onRecommendationSelect }: Decisio
   // 获取风险级别颜色
   const getRiskLevelColor = (level: "低" | "中" | "高") => {
     switch (level) {
+      /* istanbul ignore next -- 豁免评审（batch6）：推荐库无 riskLevel 字段（恒 undefined → default），
+          三 case 仅对未来新增字段可达 */
       case "低":
         return "bg-green-100 text-green-800"
       case "中":

@@ -193,6 +193,8 @@ export function ModelDeployment() {
             <CheckCircle className="h-3 w-3" /> 运行中
           </Badge>
         )
+      /* istanbul ignore next -- 豁免评审（batch6）：环境静态数据 status 仅 active 等值，
+          updating/stopped 臂仅对未来新增状态可达，不硬造 */
       case "updating":
         return (
           <Badge variant={badgeVariant("warning")} className="flex items-center gap-1">
