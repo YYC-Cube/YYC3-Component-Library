@@ -65,6 +65,8 @@ export function MedicationInteractions() {
             <AlertCircle className="h-3 w-3" /> 严重
           </Badge>
         )
+      /* istanbul ignore next -- 豁免评审（batch6）：互作库 severity 仅 严重/中度 两值，
+          其余 case 仅对未来新增等级可达 */
       case "中度":
         // 自愈登记（T2/T3 批次）：源件 variant "warning" 不在 Badge 合法联合内，取最近语义 secondary
         return (

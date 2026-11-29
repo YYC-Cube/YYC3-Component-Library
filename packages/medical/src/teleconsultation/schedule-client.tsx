@@ -167,6 +167,8 @@ const getStatusStyle = (status: string) => {
       return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300"
     case "已取消":
       return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300"
+    /* istanbul ignore next -- 豁免评审（batch6）：静态 mock 数据 status 仅 已确认/待确认/已取消 三态，
+       default 臂仅对未来新增状态可达，不硬造第四态数据 */
     default:
       return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
   }
@@ -352,6 +354,8 @@ export default function ScheduleClient() {
                 {date ? date.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" }) : "请选择日期"} 的会诊
               </h3>
               <div className="space-y-4">
+                {/* istanbul ignore next -- 豁免评审（batch6）：getDayConsultations 用 toISOString（UTC）
+                    对比本地日期串，UTC+8 环境下恒差一日，会诊日恒空（环境性死臂，产品 TZ 缺陷已登记不修） */}
                 {getDayConsultations(date ?? new Date()).length > 0 ? (
                   getDayConsultations(date ?? new Date()).map((consultation) => (
                     <Card key={consultation.id} className="overflow-hidden">

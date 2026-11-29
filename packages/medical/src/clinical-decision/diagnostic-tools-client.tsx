@@ -359,6 +359,8 @@ export function DiagnosticToolsClient() {
 
   // 计算风险评分
   const calculateRisk = () => {
+    /* istanbul ignore next -- 豁免评审（batch6）：计算按钮仅渲染于 selectedRiskTool 非空分支内，
+        空守卫不可达（纯防御） */
     if (!selectedRiskTool) return
 
     setCalculatingRisk(true)
