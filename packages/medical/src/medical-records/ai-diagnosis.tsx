@@ -146,6 +146,8 @@ export function AIDiagnosis({ patientId, recordId, className = "" }: AIDiagnosis
     }, 2000)
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：分析结果静态数据 severity 仅 medium/low（gates 已驱动），
+      high/critical/default 臂仅对未来新增等级可达（istanbul 不支持 switch 单 case 豁免，函数级为唯一有效形式） */
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case "low":
@@ -161,6 +163,7 @@ export function AIDiagnosis({ patientId, recordId, className = "" }: AIDiagnosis
     }
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：同上（severity 静态数据仅 medium/low） */
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case "low":

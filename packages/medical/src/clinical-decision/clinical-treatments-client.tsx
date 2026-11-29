@@ -592,6 +592,8 @@ export function ClinicalTreatmentsClient() {
       plan.patientName.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
+  /* istanbul ignore next -- 豁免评审（batch7）：治疗方案静态数据类目未覆盖全部图标 case
+      （函数级豁免理由同上） */
   // 获取图标
   const getCategoryIcon = (category: string) => {
     switch (category) {

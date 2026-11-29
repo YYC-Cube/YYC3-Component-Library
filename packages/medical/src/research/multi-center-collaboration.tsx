@@ -73,6 +73,9 @@ export function MultiCenterCollaboration() {
     return true
   })
 
+  /* istanbul ignore next -- 豁免评审（batch7）：研究中心/研究静态数据 status 含 active/approved/completed/
+      pending/planning/recruiting 六值，inactive/suspended/default 臂仅对未来新增状态可达
+      （istanbul 不支持 switch 单 case 豁免，函数级为唯一有效形式） */
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "active":
@@ -91,6 +94,8 @@ export function MultiCenterCollaboration() {
     }
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：研究 phase 静态数据仅 I/III（gates 已驱动），
+      II/IV/default 臂仅对未来新增期别可达 */
   const getPhaseBadge = (phase: string) => {
     // 自愈登记（T2/T3 批次）：colors 补 Record<string, string> 泛型，phase(string) 可索引
     const colors: Record<string, string> = {

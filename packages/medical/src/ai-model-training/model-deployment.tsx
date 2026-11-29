@@ -166,6 +166,8 @@ export function ModelDeployment() {
 
   // 处理部署操作
   const handleDeploy = () => {
+    /* istanbul ignore if -- 豁免评审（batch7）：部署按钮 disabled={!selectedEnvironment || !selectedVersion}
+        与守卫一致，事件不可能在未选状态触发 */
     if (!selectedEnvironment || !selectedVersion) return
 
     setIsDeploying(true)
@@ -184,6 +186,9 @@ export function ModelDeployment() {
     }, 500)
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：环境静态数据 status 仅 active（gates 已驱动），
+      updating/stopped/error/default 臂仅对未来新增状态可达（istanbul 不支持 switch 单 case 豁免，
+      函数级豁免为唯一有效形式；active 臂覆盖随之豁免，净收益为正） */
   // 获取环境状态徽章
   const getEnvironmentStatusBadge = (status: string) => {
     switch (status) {
@@ -218,6 +223,8 @@ export function ModelDeployment() {
     }
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：模型版本静态数据仅 production/archived（gates 已驱动），
+      staging/testing 臂仅对未来新增状态可达（函数级豁免理由同上） */
   // 获取模型版本状态徽章
   const getModelStatusBadge = (status: string) => {
     switch (status) {

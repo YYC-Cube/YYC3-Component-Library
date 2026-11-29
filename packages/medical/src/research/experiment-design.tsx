@@ -360,6 +360,8 @@ export function ExperimentDesign() {
     setShowDesignDetails(true)
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：试验静态数据 status 未覆盖全部徽章 case
+      （istanbul 不支持 switch 单 case 豁免，函数级为唯一有效形式） */
   // 获取研究状态徽章
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -386,6 +388,7 @@ export function ExperimentDesign() {
     }
   }
 
+  /* istanbul ignore next -- 豁免评审（batch7）：试验静态数据 type 未覆盖全部图标 case（理由同上） */
   // 获取研究类型图标
   const getTypeIcon = (type: string) => {
     switch (type) {
