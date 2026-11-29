@@ -206,8 +206,13 @@ export function DiagnosisReview() {
 
   // 处理诊断审核
   const handleReview = () => {
+    /* istanbul ignore if -- 豁免评审（batch8）：handleReview 仅由审核对话框提交钮调用，
+        该钮渲染于详情面板（需选中行）且 onClick 先置 reviewAction —— selectedDiagnosis/reviewAction
+        恒同真同假，守卫 TRUE 臂不可达（gates-21 已验证：无选中时详情面板不渲染，无从提交） */
     if (!selectedDiagnosis || !reviewAction) return
 
+    /* istanbul ignore if -- 豁免评审（batch8）：handleReview 完成后 setSelectedDiagnosis(null) 复位，
+        二次提交无从获得悬空 id，find 失败臂不可达 */
     const diagnosis = pendingDiagnoses.find((d) => d.id === selectedDiagnosis)
     if (!diagnosis) return
 
@@ -247,6 +252,8 @@ export function DiagnosisReview() {
 
   // 处理分配医生
   const handleAssign = () => {
+    /* istanbul ignore if -- 豁免评审（batch8）：确认钮 disabled={!selectedDoctor} 与守卫一致，
+        TRUE 臂不可达 */
     if (!selectedDiagnosis || !selectedDoctor) return
 
     setPendingDiagnoses((prev) =>
