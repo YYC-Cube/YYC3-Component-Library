@@ -320,5 +320,13 @@ export {
   type AsyncErrorInfo,
 } from './async-error-boundary'
 export { DataTable, type DataTableColumn, type DataTableProps } from './data-table'
+
+// 批三（本 PR）：DashboardTemplate / AuthTemplate 页面模板
+export {
+  DashboardTemplate,
+  type DashboardTemplateProps,
+  type DashboardTemplateStat,
+} from './dashboard-template'
+export { AuthTemplate, type AuthTemplateProps } from './auth-template'
 export { LayoutHeader, type LayoutHeaderProps } from './layout-header'
 export { StatCard, type StatCardProps, type StatCardTrend } from './stat-card'
