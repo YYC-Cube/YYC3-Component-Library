@@ -297,3 +297,15 @@ export {
   isCyberpunk,
   type ThemeVariables as ClawThemeVariables,
 } from "@yyc3/theme"
+
+// ── S3 竖切新增（KB-UI 素材管线入库 · 2026-12-01 · 批次二）──
+// 注：与批次一（#90 StatCard/DataTable 等）按 PR 顺序合并，导出块如有冲突保序即可
+export {
+  AsyncErrorBoundary,
+  type AsyncErrorBoundaryProps,
+  type AsyncErrorFallbackProps,
+  type AsyncErrorInfo,
+} from './async-error-boundary'
+export { DataTable, type DataTableColumn, type DataTableProps } from './data-table'
+export { LayoutHeader, type LayoutHeaderProps } from './layout-header'
+export { StatCard, type StatCardProps, type StatCardTrend } from './stat-card'
