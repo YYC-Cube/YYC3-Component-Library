@@ -209,3 +209,51 @@ export type {
   EfficiencyConfig,
   StandardsConfig,
 } from './adapters/industry';
+
+// ============================================================
+// services 批次三（S3 管理域滚动批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-Clube-Management-System/lib/{services,utils}
+// 支付/通知/数据分析三件通用管理后台服务（零 SDK 模拟骨架，网关配置注入制）
+// + mock-db 数组型模拟库（yyc3_mock_ 键空间隔离）
+// ============================================================
+export {
+  createPayment,
+  queryPaymentStatus,
+  handlePaymentCallback,
+  refundPayment,
+  configurePaymentGateways,
+  PaymentType,
+  PaymentStatus,
+} from './services/payment-service';
+export type {
+  Payment,
+  PaymentCallback,
+  PaymentGatewayConfig,
+} from './services/payment-service';
+export {
+  createNotification,
+  getUserNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification,
+  notifyOrderCreated,
+  notifyPaymentSuccess,
+  notifyLowStock,
+  NotificationType,
+} from './services/notification-service';
+export type { Notification } from './services/notification-service';
+export {
+  getRevenueTrend,
+  getCategorySales,
+  getTopProducts,
+  getMemberGrowth,
+  predictRevenue,
+} from './services/analytics-service';
+export type {
+  AnalyticsData,
+  TrendData,
+  CategorySales,
+  AnalyticsOrder,
+  AnalyticsProduct,
+} from './services/analytics-service';
+export { mockDB } from './utils/mock-db';
