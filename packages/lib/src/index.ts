@@ -314,3 +314,46 @@ export type {
   ProductCategoryFormData,
   ProductFlavorFormData,
 } from './validations/product';
+
+// ============================================================
+// utils 基础件批次（S3 AI 域滚动批·通用基础件第一批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib（89 舰队工作源，36/36 专项测试全绿）
+// CRDT 原语 / TTL+LRU 缓存 / Web Crypto 加密存储 / 统一 BroadcastChannel / 跨标签页同步
+// ============================================================
+export { LWWRegister, GCounter, mergeState } from './utils/crdt';
+export type { LWWRegisterEntry, MergeStrategy } from './utils/crdt';
+export {
+  CacheManager,
+  createCache,
+  getGlobalCache,
+  clearAllGlobalCaches,
+} from './utils/cache-manager';
+export type { CacheOptions } from './utils/cache-manager';
+export { encrypt, decrypt, isCryptoAvailable, secureStorage } from './utils/crypto-vault';
+export {
+  UNIFIED_SYNC_CHANNEL,
+  getSharedChannel,
+  broadcastSyncMessage,
+  onUnifiedSync,
+  postToChannel,
+  closeChannel,
+  closeAllChannels,
+  broadcastAgentState,
+  onAgentStateChange,
+  broadcastInferenceState,
+} from './utils/broadcast-channel';
+export type {
+  SyncDomain,
+  UnifiedSyncMessage,
+  AgentStateSyncMessage,
+} from './utils/broadcast-channel';
+export {
+  initCrossTabSync,
+  onCrossTabMessage,
+  broadcastNodeUpdate,
+  broadcastNodeAdd,
+  broadcastNodeRemove,
+  getTabId,
+  destroyCrossTabSync,
+} from './utils/cross-tab-sync';
+export type { CrossTabSyncMessage, CrossTabMessageType } from './utils/cross-tab-sync';
