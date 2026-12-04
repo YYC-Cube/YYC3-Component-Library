@@ -1,6 +1,6 @@
 {
   "name": "storybook",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "YYC³ 组件库门户 — Storybook 10 文档/可视化中心（六域组件门面 + ai atoms stories）",
   "scripts": {
@@ -32,7 +32,7 @@
     "@tailwindcss/vite": "^4.1.9",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "storybook": "^10.6.2",
+    "storybook": "^1.0.1",
     "tailwindcss": "^4.1.9",
     "typescript": "^5.9",
     "vite": "^8.3.5"

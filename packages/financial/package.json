@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/financial",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "YYC³ 金融量化组件 - 金融交易与量化分析组件集合",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -24,9 +24,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@yyc3/lib": "^0.4.0",
+    "@yyc3/lib": "^0.5.0",
     "@yyc3/theme": "^2.2.0",
-    "@yyc3/ui": "^2.1.2",
+    "@yyc3/ui": "^2.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "lucide-react": "^0.550.0",

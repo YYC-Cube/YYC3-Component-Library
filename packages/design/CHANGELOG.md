@@ -1,5 +1,15 @@
 # @yyc3/design
 
+## 1.0.2
+
+### Patch Changes
+
+- Updated dependencies [4d650a9]
+- Updated dependencies [c8657a8]
+- Updated dependencies [a4f62a1]
+- Updated dependencies [c8657a8]
+  - @yyc3/ui@2.2.0
+
 ## 1.0.1
 
 ### Patch Changes

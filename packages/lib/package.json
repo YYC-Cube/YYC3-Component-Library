@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/lib",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "YYC³ 共享功能库 — 工具函数（日期/字符串/验证/数据）+ 通用 Hooks + i18n + 错误处理 + 通用服务层（支付/通知/分析/AI）与 zod 校验层；shadcn 惯例 cn",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

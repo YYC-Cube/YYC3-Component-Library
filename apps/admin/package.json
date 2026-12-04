@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/app-admin",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "YYC³ 经管后台应用（C1 拆包自 @yyc3/admin 迁出的 128 件应用外壳，整改中）",
   "scripts": {

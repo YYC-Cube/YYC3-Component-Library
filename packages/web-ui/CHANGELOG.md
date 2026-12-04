@@ -1,5 +1,14 @@
 # @yyc3/web-ui
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [fea559a]
+- Updated dependencies [062f965]
+- Updated dependencies [b2228ec]
+  - @yyc3/lib@0.5.0
+
 ## 1.1.0
 
 ### Minor Changes

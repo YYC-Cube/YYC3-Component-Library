@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/business",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "YYC³ 业务组件库 - 医疗、AI、管理等业务域组件",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -12,8 +12,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@yyc3/lib": "^0.4.0",
-    "@yyc3/ui": "^2.1.2",
+    "@yyc3/lib": "^0.5.0",
+    "@yyc3/ui": "^2.2.0",
     "@yyc3/theme": "^2.2.0"
   },
   "devDependencies": {
