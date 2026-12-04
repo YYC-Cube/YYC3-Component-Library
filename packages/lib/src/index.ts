@@ -397,3 +397,27 @@ export type {
   CacheStats,
   StoreOptions,
 } from './utils/create-local-store';
+
+// ============================================================
+// utils 基础件批次三（S3 AI 域滚动批·通用基础件第三批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib/data-bus.ts（v2.0.0）
+// DataBus 事件中枢（smartMerge/冲突解决 + WS 双向同步 + 离线队列 + 节流）
+// 改造点：MergeStrategy→DataBusMergeStrategy（撞名改名）/NodeData 内联/env 日志剥离
+// ============================================================
+export {
+  dataBus,
+  mergeNodes,
+  editNode,
+  disconnectDataSync,
+  connectDataSync,
+} from './utils/data-bus';
+export type {
+  DataSource,
+  DataBusMergeStrategy,
+  DataChangeEvent,
+  WSSyncConfig,
+  WSMessage,
+  WSConnectionState,
+  NodeStatusType,
+  NodeData,
+} from './utils/data-bus';
