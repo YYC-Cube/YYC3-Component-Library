@@ -314,3 +314,110 @@ export type {
   ProductCategoryFormData,
   ProductFlavorFormData,
 } from './validations/product';
+
+// ============================================================
+// utils 基础件批次（S3 AI 域滚动批·通用基础件第一批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib（89 舰队工作源，36/36 专项测试全绿）
+// CRDT 原语 / TTL+LRU 缓存 / Web Crypto 加密存储 / 统一 BroadcastChannel / 跨标签页同步
+// ============================================================
+export { LWWRegister, GCounter, mergeState } from './utils/crdt';
+export type { LWWRegisterEntry, MergeStrategy } from './utils/crdt';
+export {
+  CacheManager,
+  createCache,
+  getGlobalCache,
+  clearAllGlobalCaches,
+} from './utils/cache-manager';
+export type { CacheOptions } from './utils/cache-manager';
+export { encrypt, decrypt, isCryptoAvailable, secureStorage } from './utils/crypto-vault';
+export {
+  UNIFIED_SYNC_CHANNEL,
+  getSharedChannel,
+  broadcastSyncMessage,
+  onUnifiedSync,
+  postToChannel,
+  closeChannel,
+  closeAllChannels,
+  broadcastAgentState,
+  onAgentStateChange,
+  broadcastInferenceState,
+} from './utils/broadcast-channel';
+export type {
+  SyncDomain,
+  UnifiedSyncMessage,
+  AgentStateSyncMessage,
+} from './utils/broadcast-channel';
+export {
+  initCrossTabSync,
+  onCrossTabMessage,
+  broadcastNodeUpdate,
+  broadcastNodeAdd,
+  broadcastNodeRemove,
+  getTabId,
+  destroyCrossTabSync,
+} from './utils/cross-tab-sync';
+export type { CrossTabSyncMessage, CrossTabMessageType } from './utils/cross-tab-sync';
+
+// ============================================================
+// utils 基础件批次二（S3 AI 域滚动批·通用基础件第二批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib
+// 存储迁移四式 / 网络配置与连接测试 / Canvas 性能注册表 / 本地存储工厂（事务+缓存+校验）
+// ============================================================
+export {
+  migrateKey,
+  migrateKeyWithMerge,
+  migrateKeyAsArray,
+  migrateRawString,
+} from './utils/migrate-storage';
+export {
+  generateWsUrl,
+  loadNetworkConfig,
+  saveNetworkConfig,
+  resetNetworkConfig,
+  getLocalIP,
+  getNetworkInterfaces,
+  testWebSocketConnection,
+  testHTTPConnection,
+  DEFAULT_NETWORK_CONFIG,
+} from './utils/network-utils';
+export type {
+  NetworkInterface,
+  NetworkMode,
+  NetworkConfig,
+  ConnectionTestResult,
+} from './utils/network-utils';
+export { getCanvasPerf, setCanvasPerf } from './utils/canvas-perf-registry';
+export type { CanvasPerfData } from './utils/canvas-perf-registry';
+export { createLocalStore } from './utils/create-local-store';
+export type {
+  ValidationOutcome,
+  LocalStore,
+  Transaction,
+  TransactionChange,
+  CacheStats,
+  StoreOptions,
+} from './utils/create-local-store';
+
+// ============================================================
+// utils 基础件批次三（S3 AI 域滚动批·通用基础件第三批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib/data-bus.ts（v2.0.0）
+// DataBus 事件中枢（smartMerge/冲突解决 + WS 双向同步 + 离线队列 + 节流）
+// 改造点：MergeStrategy→DataBusMergeStrategy（撞名改名）/NodeData 内联/env 日志剥离
+// ============================================================
+export {
+  dataBus,
+  mergeNodes,
+  editNode,
+  disconnectDataSync,
+  connectDataSync,
+} from './utils/data-bus';
+export type {
+  DataSource,
+  DataBusMergeStrategy,
+  DataChangeEvent,
+  WSSyncConfig,
+  WSMessage,
+  WSConnectionState,
+  NodeStatusType,
+  NodeData,
+} from './utils/data-bus';

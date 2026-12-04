@@ -1,0 +1,265 @@
+// ============================================================
+// YYC³ · @yyc3/lib utils/broadcast-channel 测试（S3 AI 域滚动批 · 2026-12-05）
+// 源测试（D0）：KB-UI YYC3-AI-Family-Matrix __tests__/lib/broadcast-channel.test.ts（真测试搬运+适配）
+// 适配：① import 改走 '../index' 桶 ② 去掉源测试对不存在依赖 error-handler 的无效 vi.mock
+// 补充：真通道消息接收（第二通道回发）覆盖 onUnifiedSync 域过滤两臂
+// ============================================================
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  broadcastAgentState,
+  broadcastInferenceState,
+  broadcastSyncMessage,
+  closeAllChannels,
+  closeChannel,
+  getSharedChannel,
+  onAgentStateChange,
+  onUnifiedSync,
+  postToChannel,
+  UNIFIED_SYNC_CHANNEL,
+} from '../index';
+
+describe('broadcast-channel', () => {
+  beforeEach(() => {
+    closeAllChannels();
+  });
+
+  afterEach(() => {
+    closeAllChannels();
+  });
+
+  describe('getSharedChannel', () => {
+    it('should return a BroadcastChannel instance', () => {
+      const ch = getSharedChannel('test-ch');
+      expect(ch).toBeDefined();
+      expect(ch!.name).toBe('test-ch');
+    });
+
+    it('should return same instance for same name (singleton)', () => {
+      const a = getSharedChannel('same');
+      const b = getSharedChannel('same');
+      expect(a).toBe(b);
+    });
+
+    it('should return different instances for different names', () => {
+      const a = getSharedChannel('ch-a');
+      const b = getSharedChannel('ch-b');
+      expect(a).not.toBe(b);
+    });
+  });
+
+  describe('broadcastSyncMessage', () => {
+    it('should not throw', () => {
+      expect(() => broadcastSyncMessage({ domain: 'global-store', action: 'update' })).not.toThrow();
+    });
+
+    it('should handle all domain types', () => {
+      const domains = [
+        'global-store',
+        'settings',
+        'model-providers',
+        'api-config',
+        'indexeddb',
+        'node-slice',
+        'db-conn-slice',
+        'follow-up-slice',
+        'user-mgmt-slice',
+        'network-slice',
+        'agent-state',
+        'mcp-event',
+        'inference',
+      ] as const;
+
+      for (const domain of domains) {
+        expect(() => broadcastSyncMessage({ domain, action: 'update' })).not.toThrow();
+      }
+    });
+
+    it('should handle all action types', () => {
+      const actions = ['update', 'create', 'delete', 'reset'] as const;
+      for (const action of actions) {
+        expect(() => broadcastSyncMessage({ domain: 'settings', action })).not.toThrow();
+      }
+    });
+
+    it('should accept optional source', () => {
+      expect(() =>
+        broadcastSyncMessage({ domain: 'settings', action: 'update', source: 'tab-1' }),
+      ).not.toThrow();
+    });
+  });
+
+  describe('postToChannel', () => {
+    it('should not throw for valid channel', () => {
+      getSharedChannel('post-test');
+      expect(() => postToChannel('post-test', { hello: 'world' })).not.toThrow();
+    });
+
+    it('should not throw for unknown channel', () => {
+      expect(() => postToChannel('unknown-ch', { data: 1 })).not.toThrow();
+    });
+
+    it('should not throw for various data types', () => {
+      getSharedChannel('type-test');
+      expect(() => postToChannel('type-test', null)).not.toThrow();
+      expect(() => postToChannel('type-test', 'string')).not.toThrow();
+      expect(() => postToChannel('type-test', 123)).not.toThrow();
+      expect(() => postToChannel('type-test', [1, 2, 3])).not.toThrow();
+    });
+  });
+
+  describe('onUnifiedSync', () => {
+    it('should return a cleanup function', () => {
+      const cleanup = onUnifiedSync(vi.fn());
+      expect(typeof cleanup).toBe('function');
+      cleanup();
+    });
+
+    it('真通道：统一频道消息原样送达 handler（监听侧不做载荷加工）', async () => {
+      const handler = vi.fn();
+      const cleanup = onUnifiedSync(handler);
+
+      const probe = new BroadcastChannel(UNIFIED_SYNC_CHANNEL);
+      probe.postMessage({ domain: 'settings', action: 'update', timestamp: 123, source: 'tab-x' });
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const msg = handler.mock.calls[0][0];
+      expect(msg.domain).toBe('settings');
+      expect(msg.action).toBe('update');
+      expect(msg.timestamp).toBe(123);
+      expect(msg.source).toBe('tab-x');
+
+      cleanup();
+      probe.close();
+    });
+
+    it('无 domain 字段的消息被过滤（e.data?.domain 假臂）', async () => {
+      const handler = vi.fn();
+      const cleanup = onUnifiedSync(handler);
+
+      const probe = new BroadcastChannel(UNIFIED_SYNC_CHANNEL);
+      probe.postMessage({ nope: true });
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(handler).not.toHaveBeenCalled();
+
+      cleanup();
+      probe.close();
+    });
+  });
+
+  describe('closeChannel', () => {
+    it('should close and remove a named channel', () => {
+      const ch = getSharedChannel('to-close');
+      expect(ch).toBeDefined();
+
+      closeChannel('to-close');
+
+      const ch2 = getSharedChannel('to-close');
+      expect(ch2).not.toBe(ch);
+    });
+
+    it('should not throw for non-existent channel', () => {
+      expect(() => closeChannel('non-existent')).not.toThrow();
+    });
+  });
+
+  describe('closeAllChannels', () => {
+    it('should close all open channels', () => {
+      const a = getSharedChannel('a');
+      const b = getSharedChannel('b');
+
+      closeAllChannels();
+
+      const a2 = getSharedChannel('a');
+      const b2 = getSharedChannel('b');
+
+      expect(a2).not.toBe(a);
+      expect(b2).not.toBe(b);
+    });
+
+    it('should handle being called with no channels open', () => {
+      closeAllChannels();
+      expect(() => closeAllChannels()).not.toThrow();
+    });
+  });
+
+  describe('broadcastAgentState', () => {
+    it('should not throw with taskId', () => {
+      expect(() => broadcastAgentState('agent-1', 'running', 'task-001')).not.toThrow();
+    });
+
+    it('should not throw without taskId', () => {
+      expect(() => broadcastAgentState('agent-2', 'idle')).not.toThrow();
+    });
+
+    it('onAgentStateChange：仅 agent-state 域送达（域过滤真通道）', async () => {
+      const handler = vi.fn();
+      const cleanup = onAgentStateChange(handler);
+
+      const probe = new BroadcastChannel(UNIFIED_SYNC_CHANNEL);
+      probe.postMessage({ domain: 'settings', action: 'update' }); // 应被过滤
+      probe.postMessage({ domain: 'agent-state', agentId: 'a1', state: 'busy', currentTaskId: null });
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(handler.mock.calls[0][0].agentId).toBe('a1');
+
+      cleanup();
+      probe.close();
+    });
+  });
+
+  describe('broadcastInferenceState', () => {
+    it('should not throw', () => {
+      expect(() => broadcastInferenceState('ollama', 'llama3', 'running')).not.toThrow();
+    });
+
+    it('should handle different statuses', () => {
+      const statuses = ['running', 'stopped', 'error', 'loading'];
+      for (const s of statuses) {
+        expect(() => broadcastInferenceState('vllm', 'glm-4', s)).not.toThrow();
+      }
+    });
+  });
+
+  describe('BroadcastChannel 不可用降级', () => {
+    afterEach(() => {
+      // 恢复全局（防污染其他用例）
+      if (typeof globalThis.BroadcastChannel === 'undefined') {
+        // eslint-disable-next-line no-new-func
+        (globalThis as { BroadcastChannel?: unknown }).BroadcastChannel = class MockBC {
+          name: string;
+          constructor(name: string) {
+            this.name = name;
+          }
+          postMessage() {}
+          close() {}
+          addEventListener() {}
+          removeEventListener() {}
+        };
+      }
+    });
+
+    it('getSharedChannel 返回 null / onUnifiedSync 返回 noop / postToChannel 静默', () => {
+      const orig = globalThis.BroadcastChannel;
+      // @ts-expect-error 测试需要临时移除全局
+      delete globalThis.BroadcastChannel;
+
+      expect(getSharedChannel('no-bc')).toBeNull();
+      const cleanup = onUnifiedSync(vi.fn());
+      expect(typeof cleanup).toBe('function');
+      cleanup();
+      expect(() => postToChannel('no-bc', {})).not.toThrow();
+      expect(() => broadcastSyncMessage({ domain: 'settings', action: 'update' })).not.toThrow();
+
+      globalThis.BroadcastChannel = orig;
+    });
+  });
+
+  describe('UNIFIED_SYNC_CHANNEL', () => {
+    it('should be a string constant', () => {
+      expect(UNIFIED_SYNC_CHANNEL).toBe('yyc3-unified-sync');
+    });
+  });
+});
