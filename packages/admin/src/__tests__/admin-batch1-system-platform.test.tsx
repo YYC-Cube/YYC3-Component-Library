@@ -509,6 +509,9 @@ describe('DesignLogo / LogoEnhanced（设计系统标志族）', () => {
 });
 
 describe('SeasonalThemes（季节主题）', () => {
+  // 修复（2026-12-05）：defaultAutoDetect 默认 true 会按真实月份覆盖 defaultSeason，
+  // 12 月起稳定失败（autumn→winter）。显式关闭自动检测锁定被测语义；
+  // 自动检测分支改由下方 setSystemTime 用例按四季锁定。
   it('Provider 注入季节上下文', () => {
     let ctx: ReturnType<typeof useSeasonalTheme> | null = null;
     function Reader() {
@@ -516,16 +519,40 @@ describe('SeasonalThemes（季节主题）', () => {
       return <div>{ctx?.season ?? 'none'}</div>;
     }
     render(
-      <SeasonalThemeProvider defaultSeason="autumn">
+      <SeasonalThemeProvider defaultSeason="autumn" defaultAutoDetect={false}>
         <Reader />
       </SeasonalThemeProvider>,
     );
     expect(screen.getByText('autumn')).toBeInTheDocument();
   });
 
+  it.each([
+    ['2026-03-15T08:00:00', 'spring'],
+    ['2026-06-15T08:00:00', 'summer'],
+    ['2026-10-15T08:00:00', 'autumn'],
+    ['2026-12-15T08:00:00', 'winter'],
+  ] as const)('autoDetect 按月份推断季节（%s → %s）', (iso, expected) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(iso));
+    try {
+      function Reader() {
+        const { season } = useSeasonalTheme();
+        return <div>{season}</div>;
+      }
+      render(
+        <SeasonalThemeProvider defaultSeason="summer" defaultAutoDetect={true}>
+          <Reader />
+        </SeasonalThemeProvider>,
+      );
+      expect(screen.getByText(expected)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('SeasonalTheme 组件渲染', () => {
     render(
-      <SeasonalThemeProvider defaultSeason="spring">
+      <SeasonalThemeProvider defaultSeason="spring" defaultAutoDetect={false}>
         <SeasonalTheme>季节内容</SeasonalTheme>
       </SeasonalThemeProvider>,
     );
