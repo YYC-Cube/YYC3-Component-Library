@@ -22,6 +22,19 @@ export interface ApiResponse<T = unknown> {
   message?: string
 }
 
+/** HeadersInit（Headers | string[][] | Record）→ Record 规范化（直接 spread 数组/Headers 实例会带出 length 等属性或丢失全部头） */
+function normalizeHeaders(init?: HeadersInit): Record<string, string> {
+  if (!init) return {}
+  if (typeof Headers !== "undefined" && init instanceof Headers) {
+    return Object.fromEntries(init.entries())
+  }
+  if (Array.isArray(init)) {
+    return Object.fromEntries(init)
+  }
+  // 至此运行时仅剩 Record 形态（Headers/数组已被上面分支拦截）
+  return { ...(init as Record<string, string>) }
+}
+
 /** params → 查询串（undefined 值剔除） */
 function buildUrl(url: string, config?: ApiRequestConfig): string {
   const params = config?.params
@@ -46,7 +59,7 @@ async function request<T>(method: string, url: string, config?: ApiRequestConfig
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(rest.headers ?? {}),
+    ...normalizeHeaders(rest.headers),
   }
   if (isFormData) {
     delete headers["Content-Type"]
