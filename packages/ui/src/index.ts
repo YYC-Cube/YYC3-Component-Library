@@ -297,3 +297,36 @@ export {
   isCyberpunk,
   type ThemeVariables as ClawThemeVariables,
 } from "@yyc3/theme"
+
+// ── S3 竖切新增（KB-UI 素材管线入库 · 2026-11-30/12-01）──
+// 批一（#90）：BottomNav / ConfirmDialog / SearchBox / ThemeSwitcher / VirtualList
+// 注：form-field 不在本批——@yyc3/ui 已有 rhf 版 FormField 正本（./form），符号级对撞拦截
+export { BottomNav, type BottomNavItem, type BottomNavProps } from './bottom-nav'
+export { ConfirmDialog, type ConfirmDialogProps, type ConfirmVariant } from './confirm-dialog'
+export { SearchBox, type SearchBoxProps } from './search-box'
+export { ThemeSwitcher, type ThemeOption, type ThemeSwitcherProps } from './theme-switcher'
+export {
+  VirtualList,
+  type VirtualListItem,
+  type VirtualListProps,
+  type VirtualListRef,
+} from './virtual-list'
+
+// 批二（#91）：AsyncErrorBoundary / DataTable / LayoutHeader / StatCard
+export {
+  AsyncErrorBoundary,
+  type AsyncErrorBoundaryProps,
+  type AsyncErrorFallbackProps,
+  type AsyncErrorInfo,
+} from './async-error-boundary'
+export { DataTable, type DataTableColumn, type DataTableProps } from './data-table'
+
+// 批三（本 PR）：DashboardTemplate / AuthTemplate 页面模板
+export {
+  DashboardTemplate,
+  type DashboardTemplateProps,
+  type DashboardTemplateStat,
+} from './dashboard-template'
+export { AuthTemplate, type AuthTemplateProps } from './auth-template'
+export { LayoutHeader, type LayoutHeaderProps } from './layout-header'
+export { StatCard, type StatCardProps, type StatCardTrend } from './stat-card'
