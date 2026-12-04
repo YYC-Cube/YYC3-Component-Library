@@ -357,3 +357,43 @@ export {
   destroyCrossTabSync,
 } from './utils/cross-tab-sync';
 export type { CrossTabSyncMessage, CrossTabMessageType } from './utils/cross-tab-sync';
+
+// ============================================================
+// utils 基础件批次二（S3 AI 域滚动批·通用基础件第二批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-AI-Family-Matrix/src/app/lib
+// 存储迁移四式 / 网络配置与连接测试 / Canvas 性能注册表 / 本地存储工厂（事务+缓存+校验）
+// ============================================================
+export {
+  migrateKey,
+  migrateKeyWithMerge,
+  migrateKeyAsArray,
+  migrateRawString,
+} from './utils/migrate-storage';
+export {
+  generateWsUrl,
+  loadNetworkConfig,
+  saveNetworkConfig,
+  resetNetworkConfig,
+  getLocalIP,
+  getNetworkInterfaces,
+  testWebSocketConnection,
+  testHTTPConnection,
+  DEFAULT_NETWORK_CONFIG,
+} from './utils/network-utils';
+export type {
+  NetworkInterface,
+  NetworkMode,
+  NetworkConfig,
+  ConnectionTestResult,
+} from './utils/network-utils';
+export { getCanvasPerf, setCanvasPerf } from './utils/canvas-perf-registry';
+export type { CanvasPerfData } from './utils/canvas-perf-registry';
+export { createLocalStore } from './utils/create-local-store';
+export type {
+  ValidationOutcome,
+  LocalStore,
+  Transaction,
+  TransactionChange,
+  CacheStats,
+  StoreOptions,
+} from './utils/create-local-store';
