@@ -310,3 +310,14 @@ export {
   type VirtualListProps,
   type VirtualListRef,
 } from './virtual-list'
+
+// ── S3 竖切新增（KB-UI 素材管线入库 · 2026-12-01 · 批次二）──
+export {
+  AsyncErrorBoundary,
+  type AsyncErrorBoundaryProps,
+  type AsyncErrorFallbackProps,
+  type AsyncErrorInfo,
+} from './async-error-boundary'
+export { DataTable, type DataTableColumn, type DataTableProps } from './data-table'
+export { LayoutHeader, type LayoutHeaderProps } from './layout-header'
+export { StatCard, type StatCardProps, type StatCardTrend } from './stat-card'
