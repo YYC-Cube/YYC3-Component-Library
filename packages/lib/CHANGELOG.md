@@ -1,5 +1,13 @@
 # @yyc3/lib
 
+## 0.5.0
+
+### Minor Changes
+
+- fea559a: S3 管理域滚动批（KB-UI Clube 源）：新增支付 / 通知 / 数据分析三件通用管理后台服务（零 SDK 模拟骨架，网关配置经 `configurePaymentGateways` 注入，lib 不绑 Next env）与 `mockDB` 数组型模拟库（`yyc3_mock_` 键空间隔离）；新件 istanbul 三项 98.91S / 93.33B / 100F 过铁律门；POSITIONING v1.1.0 确认 services 层入定位面。
+- 062f965: S3 管理域滚动批·续批（KB-UI Clube 源）：新增 zod 校验层 `validations`（会员/充值/订单/商品/类目/口味六 schema，中文错误文案保留；OrderType 内联、PaymentType 与 services 单源复用）与 AI 两件（`AIChatbot` 知识库关键词客服骨架 + `DynamicPricingEngine` 动态定价引擎含 Proxy 懒单例）；`@yyc3/lib` 新增 `zod ^4.6.6` 直接依赖（与 ui/ai/music 严格同版单实例）；POSITIONING v1.2.0 校验层入定位面。
+- b2228ec: S3 AI 域滚动批·通用基础件第一批（KB-UI YYC3-AI-Family-Matrix 源，89 舰队工作源）：新增 CRDT 原语（LWWRegister/GCounter/mergeState）、TTL+LRU CacheManager（含全局命名缓存）、Web Crypto AES-256-GCM crypto-vault（secureStorage 降级/回退制）、统一 BroadcastChannel 同步中枢（域路由 + 旧通道兼容）、跨标签页 cross-tab-sync；全部零外部 SDK（源 lib 135 件实测仅 1 件 supabase 耦合，本批五件零耦合）；真测试搬运 90 用例（源 lib 36/36 专项测试全绿谱系）+ 真双通道投递补臂，新件 istanbul 99.15S/94B/98.48F/99.57L；包级 97.2S/88.85B/97.27F/97.55L 三连升。
+
 ## 0.4.1
 
 ### Patch Changes

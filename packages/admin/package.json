@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/admin",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "YYC³ 管理商务组件 - 企业管理与商务应用组件集合",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -26,9 +26,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@yyc3/lib": "^0.4.0",
+    "@yyc3/lib": "^0.5.0",
     "@yyc3/theme": "^2.2.0",
-    "@yyc3/ui": "^2.1.2",
+    "@yyc3/ui": "^2.2.0",
     "lucide-react": "^0.454.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",

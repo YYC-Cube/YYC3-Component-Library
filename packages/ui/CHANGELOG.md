@@ -1,5 +1,51 @@
 # @yyc3/ui
 
+## 2.2.0
+
+### Minor Changes
+
+- 4d650a9: 新增 5 个 S3 入库件（KB-UI 素材管线 · AST 抽取 → 剥离 → 契约化 → 基座重建）：
+
+  - **ConfirmDialog**：纯受控确认对话框，default/warning/danger 三变体（替代 window.confirm）
+  - **SearchBox**：Input+Button 搜索组合，Enter 与按钮双触发
+  - **BottomNav**：移动端底部导航，纯受控 activeId/onItemClick，角标支持
+  - **VirtualList**：零依赖虚拟滚动列表（含冻结卷已知缺陷修复：句法括号、窗口行绝对定位），暴露 calcWindow 纯函数
+  - **ThemeSwitcher**：受控主题分段切换，options 可注入（缺省 light/dark 与 @yyc3/theme 明暗模式对齐）
+
+  质量：新件测试 31 用例，istanbul 定向覆盖率 S100/B86.66/F100/L100（三项 >85% 达标）；全 ui 包回归 414/414；typecheck 0 错。
+  注：KB-UI 版 form-field 不在本批——@yyc3/ui 已有 rhf 版 FormField 正本，符号级对撞拦截（去重第三层生效实证）。
+
+- c8657a8: S3 批二/批三补登（与 s3-primitives-batch1 同链合并发布；KB-UI 素材管线）：
+
+  **批二（4 件，PR#91）**：
+  - **AsyncErrorBoundary**：异步错误边界，maxRetries 重试链 + 类内 static displayName（CL 严格模式惯例）
+  - **DataTable**：泛型列定义表格（源双 any 剥离为契约化泛型）
+  - **LayoutHeader**：页头（源硬编码徽标 "3" 剥离为 props）
+  - **StatCard**：统计卡（源未定义 Icon 符号修复；与 Clube 源内同件测试通过互证）
+
+  **批三（2 件，PR#92）**：
+  - **DashboardTemplate** / **AuthTemplate**：页面模板两件（本批收官 12/12 纯新增原语全入库）
+
+  质量：批二新件 istanbul S100/B92.3/F100/L100（411/411 全绿）；批三 S100/B94.73/F100/L100；堆叠线 #90→#91→#92 合并后 changesets 合流为 @yyc3/ui 一次 minor 发布。
+
+- a4f62a1: 新增 4 个 S3 入库件（KB-UI 素材管线 · 批次二）：
+
+  - **AsyncErrorBoundary**：错误边界，onError 回调 + 重试/关闭 + maxRetries 上限（超限隐藏重试入口）+ 自定义降级 UI（透传 canRetry）
+  - **DataTable**：泛型列配置表格（基于 Table 族），rowKey 契约、对齐/宽度透传、空态
+  - **LayoutHeader**：顶栏（菜单/通知/用户区），notificationCount 契约化（源件硬编码"3"已修）
+  - **StatCard**：仪表盘统计卡（修复源件引用未定义符号 Icon 的缺陷③；单 Card 结构替代源件双层卡片嵌套）
+
+  质量：新件测试 28 用例，istanbul 定向覆盖率 S100/B92.3/F100/L100（三项 >85% 铁律达标）；typecheck 0 错。与批次一（PR#90 五件）互补，合计 9/12 纯新增原语入库（form-field 符号碰撞拦截、dashboard/auth 模板属批次三）。
+
+- c8657a8: 新增 2 个 S3 页面模板（KB-UI 素材管线 · 批次三，12 纯新增原语至此全部入库）：
+
+  - **DashboardTemplate**：仪表盘页面模板（LayoutHeader + StatCard 指标行 + SearchBox + DataTable），泛型列配置 + rowKey，stats 契约对齐 StatCard props（trend/trendValue 平面化）
+  - **AuthTemplate**：认证页卡片模板（标题/副标题/表单插槽/提交），submitLabel 契约化，删除源件未使用的 FormField 死导入
+
+  质量：新件测试 12 用例，istanbul 定向覆盖率 S100/B94.73/F100/L100（>85% 铁律达标）；依赖批一/批二入库件；全 ui 包回归 454/454（46 文件）；typecheck 0 错。
+
+  **12/12 纯新增原语至此全部入库**（form-field 因 rhf FormField 符号正本已存在而拦截，不计入）。
+
 ## 2.1.3
 
 ### Patch Changes

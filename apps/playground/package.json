@@ -1,6 +1,6 @@
 {
   "name": "playground",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "YYC³ 组件实验场 — 六域包实时导入演示（vite dev 壳）",
   "scripts": {

@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/education",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "YYC³ 教育学习组件 - 在线教育与学习平台组件集合",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -27,10 +27,10 @@
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.26",
-    "@yyc3/lib": "^0.4.0",
+    "@yyc3/lib": "^0.5.0",
     "@yyc3/model-adapter": "^1.1.0",
     "@yyc3/theme": "^2.2.0",
-    "@yyc3/ui": "^2.1.2",
+    "@yyc3/ui": "^2.2.0",
     "eventemitter3": "^5.0.1",
     "lucide-react": "^0.454.0",
     "openai": "^4.104.0",
