@@ -257,3 +257,60 @@ export type {
   AnalyticsProduct,
 } from './services/analytics-service';
 export { mockDB } from './utils/mock-db';
+
+// ============================================================
+// services 批次四（S3 管理域滚动批·续批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-Clube-Management-System/lib/ai
+// AI 客服骨架（知识库关键词匹配）+ 动态定价引擎（零 SDK 模拟算法）
+// ============================================================
+export { AIChatbot, aiChatbot } from './services/chatbot-service';
+export type { ChatbotMessage, ChatbotSession } from './services/chatbot-service';
+export {
+  DynamicPricingEngine,
+  dynamicPricingEngine,
+} from './services/dynamic-pricing-service';
+export type {
+  TimeSlot,
+  RoomType,
+  HistoricalData,
+  DemandForecast,
+  CompetitorPrice,
+  PricingConstraints,
+  OptimalPrice,
+  PriceStrategy,
+  PricingRule,
+  Capacity,
+  RevenueProjection,
+} from './services/dynamic-pricing-service';
+
+// ============================================================
+// validations 批次一（S3 管理域滚动批·续批 · 2026-12-05）
+// 源（D0 权威副本）：KB-UI YYC3-Clube-Management-System/lib/validations
+// 会员/订单/商品三域表单 zod 校验规则（中文错误文案保留）
+// ============================================================
+export {
+  memberSchema,
+  rechargeSchema,
+} from './validations/member';
+export type {
+  MemberFormData,
+  RechargeFormData,
+} from './validations/member';
+export {
+  orderItemSchema,
+  orderSchema,
+  OrderType,
+} from './validations/order';
+export type {
+  OrderFormData,
+} from './validations/order';
+export {
+  productSchema,
+  productCategorySchema,
+  productFlavorSchema,
+} from './validations/product';
+export type {
+  ProductFormData,
+  ProductCategoryFormData,
+  ProductFlavorFormData,
+} from './validations/product';
