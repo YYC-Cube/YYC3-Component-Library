@@ -142,13 +142,10 @@ export default function WorkflowEditor({ workflow, onSave, onCancel }: WorkflowE
     }
 
     const newSteps = [...steps]
-    const targetIndex =
-      direction === "up"
-        ? stepIndex - 1
-        : ((stepIndex + 1)[
-            // 交换位置
-            (newSteps[stepIndex], newSteps[targetIndex])
-          ] = [newSteps[targetIndex], newSteps[stepIndex]])
+    const targetIndex = direction === "up" ? stepIndex - 1 : stepIndex + 1
+
+    // 交换位置
+    ;[newSteps[stepIndex], newSteps[targetIndex]] = [newSteps[targetIndex], newSteps[stepIndex]]
 
     // 更新位置属性
     newSteps[stepIndex].position = stepIndex
