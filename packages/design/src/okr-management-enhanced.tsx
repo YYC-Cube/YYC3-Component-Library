@@ -547,7 +547,10 @@ export function OKRManagementEnhanced() {
                   <div>
                     <p className="text-sm text-slate-600">平均完成度</p>
                     <p className="text-3xl font-bold text-sky-600">
-                      {Math.round(filteredOKRs.reduce((acc, okr) => acc + okr.progress, 0) / filteredOKRs.length)}%
+                      {filteredOKRs.length
+                        ? Math.round(filteredOKRs.reduce((acc, okr) => acc + okr.progress, 0) / filteredOKRs.length)
+                        : 0}
+                      %
                     </p>
                     <p className="text-xs text-slate-500 mt-1">整体进展情况</p>
                   </div>

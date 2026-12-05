@@ -23,7 +23,7 @@
     "type-check": "tsc --noEmit",
     "clean": "rm -rf dist",
     "test": "vitest run --root ../.. --config vitest.config.ts packages/cloud",
-    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/cloud/src/**/*.{ts,tsx}' --coverage.thresholds.statements=80 --coverage.thresholds.branches=74 --coverage.thresholds.functions=77 --coverage.thresholds.lines=82 packages/cloud"
+    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/cloud/src/**/*.{ts,tsx}' --coverage.thresholds.statements=83 --coverage.thresholds.branches=78 --coverage.thresholds.functions=81 --coverage.thresholds.lines=84 packages/cloud"
   },
   "dependencies": {
     "@yyc3/lib": "^0.5.0",
