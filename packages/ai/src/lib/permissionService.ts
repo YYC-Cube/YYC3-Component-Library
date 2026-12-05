@@ -110,31 +110,37 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'tool:chat:use'
   ],
   
-  developer: [
-    // 继承user的所有权限
-    ...ROLE_PERMISSIONS.user,
-    
-    // 开发人员特有权限
-    'ui:component:register',
-    'ai:text:classify',
-    'ai:image:generate',
-    'ai:image:analyze',
-    'storage:cloud:read',
-    'storage:cloud:write',
-    'tool:code-review:use',
-    'tool:content:use'
-  ],
-  
-  admin: [
-    // 继承developer的所有权限
-    ...ROLE_PERMISSIONS.developer,
-    
-    // 管理员特有权限
-    'admin:user:manage',
-    'admin:plugin:manage',
-    'admin:api:manage'
-  ]
+  developer: [],
+  admin: []
 };
+
+// 修复（2026-12-05 W2）：原 developer/admin 条目在对象字面量初始化期自引用
+// `...ROLE_PERMISSIONS.user` —— TDZ 崩溃（模块导入即 ReferenceError，全链不可加载）。
+// 改为三段式装配：user 直表 + developer/admin 声明完成后扩展继承。
+ROLE_PERMISSIONS.developer = [
+  // 继承user的所有权限
+  ...ROLE_PERMISSIONS.user,
+
+  // 开发人员特有权限
+  'ui:component:register',
+  'ai:text:classify',
+  'ai:image:generate',
+  'ai:image:analyze',
+  'storage:cloud:read',
+  'storage:cloud:write',
+  'tool:code-review:use',
+  'tool:content:use'
+];
+
+ROLE_PERMISSIONS.admin = [
+  // 继承developer的所有权限
+  ...ROLE_PERMISSIONS.developer,
+
+  // 管理员特有权限
+  'admin:user:manage',
+  'admin:plugin:manage',
+  'admin:api:manage'
+];
 
 // 权限描述映射
 const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {

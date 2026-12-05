@@ -157,9 +157,12 @@ export const authenticateApiRequest = async (
     }
 
     // 检查密钥是否被停用
-    if (!validApiKey.active) {
-      return { 
-        authenticated: false, 
+    // 修复（2026-12-05 W2）：原读取 `validApiKey.active` —— ApiKey 载荷字段为
+    // `isActive`（apiKeyService 恒不产出 active），导致一切有效密钥恒被
+    // "API密钥已被停用" 拒绝。改为 isActive 判定。
+    if (!validApiKey.isActive) {
+      return {
+        authenticated: false,
         error: 'API密钥已被停用',
         apiKeyId: validApiKey.id,
         ownerId: validApiKey.ownerId,
@@ -200,8 +203,8 @@ export const authenticateApiRequest = async (
       apiKeyInfo: {
         createdAt: validApiKey.createdAt,
         expiresAt: validApiKey.expiresAt,
-        usageCount: validApiKey.usageCount + 1, // +1 因为我们刚刚记录了使用
-        active: validApiKey.active
+        usageCount: Number(validApiKey.usageCount ?? 0) + 1, // +1 因为我们刚刚记录了使用
+        active: validApiKey.isActive
       }
     };
   } catch (error) {
