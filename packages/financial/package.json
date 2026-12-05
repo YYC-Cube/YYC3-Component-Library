@@ -21,6 +21,8 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "type-check": "tsc --noEmit",
+    "test": "vitest run --root ../.. --config vitest.config.ts packages/financial",
+    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/financial/src/**/*.{ts,tsx}' --coverage.thresholds.statements=88 --coverage.thresholds.branches=84 --coverage.thresholds.functions=89 --coverage.thresholds.lines=88 packages/financial",
     "clean": "rm -rf dist"
   },
   "dependencies": {

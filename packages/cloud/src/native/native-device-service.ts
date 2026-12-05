@@ -201,14 +201,27 @@ class DeviceInfoService {
     }
   }
 
-  getDeviceCapabilities(): string[] {
-    const caps: string[] = []
-    if (typeof navigator.mediaDevices?.getUserMedia === 'function') caps.push('camera')
-    if ('geolocation' in navigator) caps.push('geolocation')
-    if ('DeviceMotionEvent' in window) caps.push('motion')
-    if ('vibrate' in navigator) caps.push('vibration')
-    if ('serviceWorker' in navigator) caps.push('pwa')
-    return caps
+  // 真 bug 根修（2026-12-05 · CL 渲染测试批次③）：源重建件误返回 string[]，
+  // 而 device-features 消费面契约是布尔旗标对象（capabilities?.hasCamera /
+  // hasGeolocation / hasMotionSensors / hasOrientationSensors + Object.entries
+  // 渲染）——数组态旗标恒 undefined → 相机/定位/摇一摇按钮全量恒禁用。
+  // 以消费面契约为准返回对象形状（服务头注即「覆盖 device-features 消费面」）。
+  getDeviceCapabilities(): {
+    hasCamera: boolean
+    hasGeolocation: boolean
+    hasMotionSensors: boolean
+    hasOrientationSensors: boolean
+    hasVibration: boolean
+    hasPWA: boolean
+  } {
+    return {
+      hasCamera: typeof navigator.mediaDevices?.getUserMedia === 'function',
+      hasGeolocation: 'geolocation' in navigator,
+      hasMotionSensors: 'DeviceMotionEvent' in window,
+      hasOrientationSensors: 'DeviceOrientationEvent' in window,
+      hasVibration: 'vibrate' in navigator,
+      hasPWA: 'serviceWorker' in navigator,
+    }
   }
 
   async getBatteryInfo(): Promise<{ level: number; charging: boolean } | null> {
