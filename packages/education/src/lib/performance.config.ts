@@ -102,6 +102,37 @@ export const PERFORMANCE_THRESHOLDS: PerformanceThreshold[] = [
     unit: 'ms',
     critical: true,
   },
+  // batch4 buglock#1（2026-12-05）：以下 4 名缺席致 observeWebVitals INP/TTFB 回调与
+  // load 处理器 domContentLoaded/loadComplete 在真实事件下抛 Unknown performance metric
+  // （白盒驱动实测暴露；数值对齐组件 PerformanceMonitor.tsx INP 200ms / 业界 TTFB 800ms）
+  {
+    name: 'interactionToNextPaint',
+    description: '交互到下一次绘制',
+    threshold: 200,
+    unit: 'ms',
+    critical: true,
+  },
+  {
+    name: 'timeToFirstByte',
+    description: '首字节时间',
+    threshold: 800,
+    unit: 'ms',
+    critical: true,
+  },
+  {
+    name: 'domContentLoaded',
+    description: 'DOM 内容加载完成',
+    threshold: 1500,
+    unit: 'ms',
+    critical: true,
+  },
+  {
+    name: 'loadComplete',
+    description: '完整加载时间',
+    threshold: 3000,
+    unit: 'ms',
+    critical: true,
+  },
 ]
 
 export const PERFORMANCE_MEASUREMENT_POINTS = [
