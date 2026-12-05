@@ -1,7 +1,14 @@
 {
   "name": "@yyc3/medical",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "YYC³ 医疗健康组件 - 医疗专用组件集合",
+  "license": "MIT",
+  "author": "YYC³ · YanYuCloudCube",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YYC-Cube/YYC3-Component-Library.git",
+    "directory": "packages/medical"
+  },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -20,7 +27,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run --root ../.. --config vitest.config.ts packages/medical",
     "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/medical/src/**/*.{ts,tsx}' --coverage.thresholds.statements=89 --coverage.thresholds.branches=84 --coverage.thresholds.functions=85 --coverage.thresholds.lines=89 packages/medical",
     "clean": "rm -rf dist"
