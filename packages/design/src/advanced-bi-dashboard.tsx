@@ -469,11 +469,17 @@ export function AdvancedBIDashboard() {
                     <div className="flex justify-between text-sm mb-1">
                       <span>整体置信度</span>
                       <span>
-                        {Math.round(aiInsights.reduce((sum, i) => sum + i.confidence, 0) / aiInsights.length)}%
+                        {aiInsights.length > 0
+                          ? `${Math.round(aiInsights.reduce((sum, i) => sum + i.confidence, 0) / aiInsights.length)}%`
+                          : "0%"}
                       </span>
                     </div>
                     <Progress
-                      value={aiInsights.reduce((sum, i) => sum + i.confidence, 0) / aiInsights.length}
+                      value={
+                        aiInsights.length > 0
+                          ? aiInsights.reduce((sum, i) => sum + i.confidence, 0) / aiInsights.length
+                          : 0
+                      }
                       className="h-2"
                     />
                   </div>
@@ -483,7 +489,11 @@ export function AdvancedBIDashboard() {
                       <span>{aiInsights.filter((i) => i.impact === "high").length}</span>
                     </div>
                     <Progress
-                      value={(aiInsights.filter((i) => i.impact === "high").length / aiInsights.length) * 100}
+                      value={
+                        aiInsights.length > 0
+                          ? (aiInsights.filter((i) => i.impact === "high").length / aiInsights.length) * 100
+                          : 0
+                      }
                       className="h-2"
                     />
                   </div>
