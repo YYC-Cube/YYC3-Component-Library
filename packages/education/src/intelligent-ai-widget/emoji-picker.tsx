@@ -135,6 +135,12 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
 
   const filteredEmojis = React.useMemo(() => {
     if (!searchKeyword.trim()) {
+      // batch3 bug#6 修复（2026-12-05）：最近使用分类 index=-1，EMOJI_CATEGORIES[-1]
+      // 为 undefined——点击「最近使用」即在 useMemo 内崩溃（.emojis 读 undefined）。
+      // -1 时返回空集：最近专用网格已单独渲染，主网格不再重复展示。
+      if (selectedCategory < 0) {
+        return [];
+      }
       return EMOJI_CATEGORIES[selectedCategory].emojis;
     }
     
@@ -290,7 +296,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
                   </button>
                 ))}
               </div>
-            ) : (
+            ) : selectedCategory === -1 ? null : (
               <div className="text-center text-gray-500 py-8">
                 未找到相关表情
               </div>

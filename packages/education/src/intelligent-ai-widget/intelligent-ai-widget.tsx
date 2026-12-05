@@ -377,8 +377,22 @@ export const IntelligentAIWidget: React.FC<IntelligentAIWidgetProps> = ({
     return null;
   }, []);
 
+  // batch3 bug#4 修复（2026-12-05）：挂载期 save→restore 自吞——save effect 首跑把
+  // 初始态 position {0,0} 写入存储，restore effect 随即回读该脏值并 dispatch，覆盖
+  // initialPosition 定位与跨会话存档（每次挂载必回左上角，位置记忆全失效）。
+  // ① 存档在渲染期一次性读入 ref（先于任何 effect 写入）；② save effect 首跑跳过。
+  const savedStateRef = useRef<ReturnType<typeof loadPositionFromStorage>>(undefined);
+  if (savedStateRef.current === undefined) {
+    savedStateRef.current = loadPositionFromStorage();
+  }
+  const isInitialSaveRef = useRef(true);
+
   // 保存窗口状态到本地存储
   useEffect(() => {
+    if (isInitialSaveRef.current) {
+      isInitialSaveRef.current = false; // 挂载首跑跳过（防 {0,0} 脏写覆盖存档）
+      return;
+    }
     if (!widget.isDragging && !widget.isResizing) {
       savePositionToStorage();
     }
@@ -386,9 +400,8 @@ export const IntelligentAIWidget: React.FC<IntelligentAIWidgetProps> = ({
 
   // 恢复保存的位置（仅回读 position，避免跨会话把 isVisible/isMinimized 带回渲染期）
   useEffect(() => {
-    const savedState = loadPositionFromStorage();
-    if (savedState?.position) {
-      dispatch({ type: 'SET_WIDGET_STATE', payload: { position: savedState.position } });
+    if (savedStateRef.current?.position) {
+      dispatch({ type: 'SET_WIDGET_STATE', payload: { position: savedStateRef.current.position } });
     }
   }, [loadPositionFromStorage]);
 
