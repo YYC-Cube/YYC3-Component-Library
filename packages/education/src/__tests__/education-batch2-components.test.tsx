@@ -186,11 +186,13 @@ describe('education · KnowledgeBase 深交互', () => {
       expect(screen.getByText('工具使用技巧')).toBeTruthy();
     });
 
-    // 回「全部」再点标签（工具栏同时存在同名分类 chip 与标签 chip——取 DOM 顺序最后的标签 chip）
+    // 回「全部」再点「快捷键」。定位适配（V4 bug#1 修复后）：KnowledgeCard 根节点补挂
+    // role=button，「快捷键大全」卡片 name 含「快捷键」子串会混入子串正则命中——
+    // 且标签区 slice(0,8) 本就不含「快捷键」标签（原「取最后一个」实命中分类 chip）。
+    // 改用分类 chip 专属锚定（⌨️ 前缀 + count）。
     fireEvent.click(screen.getByRole('button', { name: /全部/ }));
     await waitFor(() => expect(screen.getByText('热门知识')).toBeTruthy());
-    const shortcutButtons = screen.getAllByRole('button', { name: /快捷键/ });
-    fireEvent.click(shortcutButtons[shortcutButtons.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: /⌨️快捷键/ }));
     await waitFor(() => {
       expect(screen.getByText(/搜索结果 \(\d+\)/)).toBeTruthy();
       expect(screen.getByText('快捷键大全')).toBeTruthy();

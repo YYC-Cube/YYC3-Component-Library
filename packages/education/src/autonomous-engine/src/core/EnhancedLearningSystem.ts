@@ -135,6 +135,9 @@ export class EnhancedLearningSystem extends EventEmitter {
   private config: LearningSystemConfig;
   private modelAdapter?: ModelAdapter;
   private status: 'active' | 'stopped' | 'initializing' = 'stopped';
+  // V4 bug#2 修复（2026-12-05 batch3）：startCleanupTask 的 setInterval 句柄此前被丢弃，
+  // stop()/shutdown() 后定时器仍持有 this 持续跑（泄漏）——保存句柄供停机清理。
+  private cleanupTimer: ReturnType<typeof setInterval> | null = null;
   
   private learningData: Map<string, LearningData> = new Map();
   private strategies: Map<string, Strategy> = new Map();
@@ -288,9 +291,19 @@ export class EnhancedLearningSystem extends EventEmitter {
   }
   
   private startCleanupTask(): void {
-    setInterval(() => {
+    // V4 bug#2：幂等守卫（重复 init 不叠加定时器）+ 句柄保存
+    if (this.cleanupTimer !== null) return;
+    this.cleanupTimer = setInterval(() => {
       this.cleanupOldExperiences();
     }, 24 * 60 * 60 * 1000);
+  }
+
+  /** V4 bug#2：停机清理定时器（stop/shutdown 调用；幂等） */
+  private stopCleanupTask(): void {
+    if (this.cleanupTimer !== null) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
   }
   
   private cleanupOldExperiences(): void {
@@ -556,8 +569,10 @@ Provide 3-5 actionable insights for improving future performance in similar situ
         name: newStrategy.name || 'New Strategy',
         description: newStrategy.description || '',
         domain: newStrategy.domain || 'general',
-        effectiveness: newStrategy.effectiveness || 0.5,
-        confidence: newStrategy.confidence || 0.5,
+        // V4 bug#3 修复（2026-12-05 batch3）：|| 吞 0——effectiveness/confidence 为 0 是合法值
+        // （策略完全无效/零置信），显式传 0 应尊重而非落 0.5 缺省 → 改空值合并。
+        effectiveness: newStrategy.effectiveness ?? 0.5,
+        confidence: newStrategy.confidence ?? 0.5,
         lastUsed: new Date(),
         usageCount: 0,
         successRate: 0.5,
@@ -567,8 +582,9 @@ Provide 3-5 actionable insights for improving future performance in similar situ
     } else {
       if (newStrategy.name) strategy.name = newStrategy.name;
       if (newStrategy.description) strategy.description = newStrategy.description;
-      if (newStrategy.effectiveness) strategy.effectiveness = newStrategy.effectiveness;
-      if (newStrategy.confidence) strategy.confidence = newStrategy.confidence;
+      // V4 bug#3：if(x) 吞 0——更新路径同款，0 应生效（显式降效/清置信场景）。
+      if (newStrategy.effectiveness !== undefined) strategy.effectiveness = newStrategy.effectiveness;
+      if (newStrategy.confidence !== undefined) strategy.confidence = newStrategy.confidence;
     }
     
     const adaptation = {
@@ -786,13 +802,17 @@ Provide 3-5 actionable insights for improving future performance in similar situ
   }
   
   async stop(): Promise<void> {
+    // V4 bug#2：清定时器置于 status 守卫之前——定时器自构造即启动而 status 默认 'stopped'，
+    // 守卫早退会漏清（new 后未 start 直接 stop 的真实路径）。
+    this.stopCleanupTask();
     if (this.status === 'stopped') return;
-    
+
     this.status = 'stopped';
     this.emit('system.stopped', { timestamp: new Date() });
   }
 
   async shutdown(): Promise<void> {
+    this.stopCleanupTask(); // V4 bug#2：停机清定时器
     this.removeAllListeners();
     this.learningData.clear();
     this.strategies.clear();
