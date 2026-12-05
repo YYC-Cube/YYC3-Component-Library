@@ -383,7 +383,20 @@ const KnowledgeCard: React.FC<KnowledgeCardProps> = React.memo(({ item, onClick,
   };
 
   return (
-    <div className="p-4 bg-white rounded-lg border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all cursor-pointer">
+    // V4 bug#1 修复（2026-12-05 batch3）：根节点有 cursor-pointer 视觉但 onClick 未挂载——
+    // 点击卡片无响应（对照 CategoryCard 正确绑定）。补绑定 + 键盘可达（role/tabIndex/Enter/Space）。
+    <div
+      className="p-4 bg-white rounded-lg border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all cursor-pointer"
+      role="button"
+      tabIndex={0}
+      onClick={() => onClick(item)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick(item);
+        }
+      }}
+    >
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center space-x-2">
           <span className="text-2xl">{typeIcons[item.type]}</span>
