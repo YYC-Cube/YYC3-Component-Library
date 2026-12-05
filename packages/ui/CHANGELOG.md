@@ -1,5 +1,11 @@
 # @yyc3/ui
 
+## 2.2.1
+
+### Patch Changes
+
+- ui tarball 类型面缺陷修复（2.2.0 消费方 tsc 29 错 TS2307 的根修）：files 补随 `lib/`（`lib/utils.ts`——src 全系 79 处 `../lib/utils` import 的真实落点，2.2.0 tarball 只带 dist+src 致 npm 消费方按 exports `"./*": "./src/*.tsx"` 源码直供形态解析时类型面断裂）；exports 两处死导出按消费面收敛——`"./lib/utils"`（指向不存在的 `./src/lib/utils.ts`）改指真身 `./lib/utils.ts`，`"./styles"`（`./dist/index.css` 从未被 tsup 产出、全包无 css 源的幽灵导出）删除。工作面先例：medical PR#102 的 tsconfig.typecheck.json paths 收口（本 changeset 为根修，两者并存不冲突）。验证：npm pack 干净目录安装 + 消费方 tsc 冒烟（2.2.0 复现 TS2307 ×3 → 修复后零错，tarball 结构 152 src+6 dist+lib 实证）；BUILD/test/type-check 全绿；本 patch 零源码改动（仅 package.json 元数据），覆盖率面不变（97.37S/94.13B/96.38F/97.93L 无回退）。
+
 ## 2.2.0
 
 ### Minor Changes
