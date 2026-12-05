@@ -83,26 +83,30 @@ export function OfflineInitializationSupport() {
       // 检查缓存数据
       const cachedDataAvailable = await checkCachedDataAvailability()
 
-      setOfflineCapabilities((prev) =>
-        prev.map((capability) => {
-          switch (capability.id) {
-            case "local-storage":
-              return { ...capability, isAvailable: localStorageAvailable || indexedDBAvailable }
-            case "cached-data":
-              return { ...capability, isAvailable: cachedDataAvailable }
-            case "offline-operations":
-              return { ...capability, isAvailable: localStorageAvailable && serviceWorkerAvailable }
-            case "sync-queue":
-              return { ...capability, isAvailable: serviceWorkerAvailable }
-            default:
-              return capability
-          }
-        }),
-      )
+      // 缺陷修复（T-bug-8 · b10 波）：此前 setOfflineCapabilities updater 后
+      // 直接读闭包态 offlineCapabilities 计数——React 状态非同步更新，闭包值
+      // 恒为全 false 初始态 → availableCount 恒 0 → initializationStatus 永落
+      // "failed"，ready/limited 两分支结构性死臂。改为先构建更新数组再入 state，
+      // 计数取同一数组（与 updater 语义等价，解除 stale closure）。
+      const updatedCapabilities = offlineCapabilities.map((capability) => {
+        switch (capability.id) {
+          case "local-storage":
+            return { ...capability, isAvailable: localStorageAvailable || indexedDBAvailable }
+          case "cached-data":
+            return { ...capability, isAvailable: cachedDataAvailable }
+          case "offline-operations":
+            return { ...capability, isAvailable: localStorageAvailable && serviceWorkerAvailable }
+          case "sync-queue":
+            return { ...capability, isAvailable: serviceWorkerAvailable }
+          default:
+            return capability
+        }
+      })
+      setOfflineCapabilities(updatedCapabilities)
 
       // 确定初始化状态
-      const availableCount = offlineCapabilities.filter((c) => c.isAvailable).length
-      if (availableCount === offlineCapabilities.length) {
+      const availableCount = updatedCapabilities.filter((c) => c.isAvailable).length
+      if (availableCount === updatedCapabilities.length) {
         setInitializationStatus("ready")
       } else if (availableCount > 0) {
         setInitializationStatus("limited")
