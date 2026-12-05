@@ -33,7 +33,11 @@ function atAliasPerPackage(): Plugin {
       roots.add(process.cwd());
       if (dirname.length > 1) roots.add(dirname);
       for (const root of roots) {
-        const base = root === dirname ? packagesDir : path.join(root, 'packages', m[1]);
+        // 批次③W2（2026-12-05）修复：root === dirname 分支原取 packagesDir
+        // 漏拼 `/<包名>/`——项目内 importer 的 root 恒等于 dirname，导致该插件
+        // 对一切裸 `@/x` 断链（ai lib 层 `@/lib`/`@/types` 运行时值导入全被
+        // 虚拟桩吞掉）。统一按 `root/packages/<包名>` 装配。
+        const base = root === dirname ? path.join(packagesDir, m[1]) : path.join(root, 'packages', m[1]);
         for (const relCand of [rel, path.join('src', rel)]) {
           const direct = path.join(base, relCand);
           for (const ext of ['.ts', '.tsx', '.mts', '.cts']) {
@@ -161,7 +165,13 @@ export default defineConfig({
         replacement: path.join(dirname, 'packages', 'admin', 'src', '$1'),
       },
       {
-        find: /^@\/(?!src\/)(.*)$/,
+        // 批次③W2（2026-12-05）：`@/lib` `@/types` 从 education 兜底中排除——
+        // ai 包 lib 层（apiKeyService/apiAuthMiddleware 等）以裸 `@/lib`/`@/types`
+        // 自引用且为运行时值导入，落入 education 兜底后断链被虚拟桩吞掉
+        // （singleton 恒 undefined → 认证链全瘫）。排除后交由
+        // atAliasPerPackage 按 importer 所属包解析（ai→ai/src/lib，
+        // education→education/src/lib，music→music/src/lib），各归其主。
+        find: /^@\/(?!(?:src|lib|types)\/)(.*)$/,
         replacement: path.join(dirname, 'packages', 'education', 'src', '$1'),
       },
     ],
