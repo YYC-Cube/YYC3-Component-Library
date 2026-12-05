@@ -1181,8 +1181,12 @@ function renderStepConfig(step: WorkflowStep, updateConfig: (stepId: string, con
                   if (checked) {
                     updateConfig(step.id, { scheduleDelta: 3600 })
                   } else {
-                    const { scheduleDelta, ...rest } = step.config
-                    updateConfig(step.id, rest)
+                    // T-bug-10 修复（2026-12-05）：updateStepConfig 为浅合并
+                    // （{...step.config, ...config}），对象 rest 剔除的键会从
+                    // 旧 config 复活——延迟发布开关一旦打开即无法关闭。
+                    // 显式置 undefined 走合并覆盖，语义等价删除。
+                    const { scheduleDelta: _removed, ...rest } = step.config
+                    updateConfig(step.id, { ...rest, scheduleDelta: undefined })
                   }
                 }}
               />
