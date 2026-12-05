@@ -293,7 +293,21 @@ export default function SystemSettings() {
     reader.onload = (e) => {
       try {
         const config = JSON.parse(e.target?.result as string)
-        setSystemConfig(config)
+        // 修复（2026-12-05 W4）：原实现整包 `setSystemConfig(config)`——上传配置
+        // 缺任一嵌套字段（如 security.ipWhitelist）即整页 join 崩溃。
+        // 改为按顶层 section 浅合并：导入只覆盖提供的字段，缺位回退现值。
+        setSystemConfig((prev) => {
+          const next = { ...prev }
+          for (const key of Object.keys(config) as (keyof SystemConfig)[]) {
+            const incoming = config[key]
+            if (incoming && typeof incoming === "object" && !Array.isArray(incoming)) {
+              next[key] = { ...(prev[key] as Record<string, unknown>), ...(incoming as Record<string, unknown>) } as never
+            } else {
+              next[key] = incoming
+            }
+          }
+          return next
+        })
         setHasChanges(true)
         toast({
           title: "配置已导入",

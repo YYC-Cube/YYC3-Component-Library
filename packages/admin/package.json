@@ -22,7 +22,7 @@
     "dev": "tsup --watch",
     "type-check": "tsc --noEmit",
     "test": "vitest run --root ../.. --config vitest.config.ts packages/admin",
-    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/admin/src/**/*.{ts,tsx}' --coverage.thresholds.statements=82 --coverage.thresholds.branches=75 --coverage.thresholds.functions=79 --coverage.thresholds.lines=82 packages/admin",
+    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/admin/src/**/*.{ts,tsx}' --coverage.thresholds.statements=82 --coverage.thresholds.branches=75 --coverage.thresholds.functions=79 --coverage.thresholds.lines=83 packages/admin",
     "clean": "rm -rf dist"
   },
   "dependencies": {
