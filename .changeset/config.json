@@ -7,6 +7,6 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": [],
-  "___comment": "Phase 7 发包演练配置（对齐《存放利用》模板）。发布目标待定（npm 公网 / GitHub Packages / 私有 registry）——publish 演练挂起，仅执行 version 消费"
+  "ignore": ["playground", "storybook"],
+  "___comment": "Phase 7 发包演练配置（对齐《存放利用》模板）。发布目标 npm 公网已落地。ignore 两私有 workspace app：防同名碰撞债——app「storybook」与 npm 库 storybook 同名，version 时曾把其 devDep ^10.6.2 误改写为私有版本号 ^1.0.2（PR#102 已登记撤销）"
 }

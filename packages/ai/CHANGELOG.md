@@ -1,5 +1,12 @@
 # @yyc3/ai
 
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies
+  - @yyc3/ui@2.2.1
+
 ## 1.0.2
 
 ### Patch Changes
