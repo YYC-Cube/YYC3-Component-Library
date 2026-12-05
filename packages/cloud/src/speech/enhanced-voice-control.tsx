@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@yyc3/ui/card"
 import { Button } from "@yyc3/ui/button"
 import { Badge } from "@yyc3/ui/badge"
@@ -29,6 +29,12 @@ export function EnhancedVoiceControl({ onCommandExecuted, onNLPResult, className
   const [commandMatches, setCommandMatches] = useState<CommandMatch[]>([])
   const [executedCommands, setExecutedCommands] = useState<string[]>([])
   const [nlpResults, setNlpResults] = useState<NLPResult[]>([])
+  // 真 bug 根修（2026-12-05 · CL 决胜波）：processCommand 空依赖 useCallback 捕获
+  // 首帧 updateStats，其闭包里的 nlpResults/commandMatches 恒为挂载期空数组——
+  // 意图统计（stats.topIntents）经命令流永不灌入，「意图统计」面板成为死面板。
+  // 以 ref 同步最新两表（与既往 autoSpeak ref 根修同一模式），updateStats 读 ref。
+  const nlpResultsRef = useRef<NLPResult[]>([])
+  const commandMatchesRef = useRef<CommandMatch[]>([])
 
   // 统计信息
   const [stats, setStats] = useState({
@@ -79,12 +85,14 @@ export function EnhancedVoiceControl({ onCommandExecuted, onNLPResult, className
   const processCommand = useCallback((text: string) => {
     // NLP 处理
     const nlpResult = nlpProcessor.process(text)
-    setNlpResults((prev) => [nlpResult, ...prev.slice(0, 9)])
+    nlpResultsRef.current = [nlpResult, ...nlpResultsRef.current].slice(0, 10)
+    setNlpResults(nlpResultsRef.current)
     onNLPResult?.(nlpResult)
 
     // 命令匹配
     const matches = voiceCommandEngine.matchCommand(text)
-    setCommandMatches((prev) => [...matches, ...prev.slice(0, 19)])
+    commandMatchesRef.current = [...matches, ...commandMatchesRef.current].slice(0, 20)
+    setCommandMatches(commandMatchesRef.current)
 
     if (matches.length > 0) {
       const bestMatch = matches[0]
@@ -200,12 +208,12 @@ export function EnhancedVoiceControl({ onCommandExecuted, onNLPResult, className
     speechManager.speakInLanguage(helpText)
   }
 
-  // 更新统计信息
+  // 更新统计信息（读 ref——见头部真 bug 注记）
   const updateStats = useCallback(() => {
     const engineStats = voiceCommandEngine.getStats()
     const intentCounts = new Map<string, number>()
 
-    nlpResults.forEach((result) => {
+    nlpResultsRef.current.forEach((result) => {
       intentCounts.set(result.intent, (intentCounts.get(result.intent) || 0) + 1)
     })
 
@@ -215,17 +223,17 @@ export function EnhancedVoiceControl({ onCommandExecuted, onNLPResult, className
       .map(([intent, count]) => ({ intent, count }))
 
     const avgConfidence =
-      commandMatches.length > 0
-        ? commandMatches.reduce((sum, match) => sum + match.confidence, 0) / commandMatches.length
+      commandMatchesRef.current.length > 0
+        ? commandMatchesRef.current.reduce((sum, match) => sum + match.confidence, 0) / commandMatchesRef.current.length
         : 0
 
     setStats({
       totalCommands: engineStats.totalPatterns,
-      successfulMatches: commandMatches.filter((m) => m.confidence > 0.5).length,
+      successfulMatches: commandMatchesRef.current.filter((m) => m.confidence > 0.5).length,
       averageConfidence: avgConfidence,
       topIntents,
     })
-  }, [commandMatches, nlpResults])
+  }, [])
 
   // 开始语音识别
   const startListening = () => {
@@ -353,7 +361,12 @@ export function EnhancedVoiceControl({ onCommandExecuted, onNLPResult, className
                         <div className="space-y-1">
                           <p className="font-medium">{match.pattern.description}</p>
                           <p className="text-sm text-gray-600">原文: {match.originalText}</p>
-                          {Object.keys(match.parameters).length > 0 && (
+                          {/* 真 bug 根修（2026-12-05 · CL 决胜波）：parameters 为可选字段
+                              （executeCommand 全链均以 match.parameters?.x 消费），此处
+                              Object.keys(match.parameters) 缺可选链——任何无参命令匹配
+                              （如 navigate_page 无 page 参数）一进命令匹配列表即整树
+                              崩溃（Cannot convert undefined or null to object）。 */}
+                          {Object.keys(match.parameters ?? {}).length > 0 && (
                             <p className="text-sm text-blue-600">参数: {JSON.stringify(match.parameters)}</p>
                           )}
                         </div>
