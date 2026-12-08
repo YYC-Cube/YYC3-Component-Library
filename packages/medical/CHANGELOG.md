@@ -1,5 +1,11 @@
 # @yyc3/medical
 
+## 1.1.1
+
+### Patch Changes
+
+- T-bug-11 flake 根修：3d-medical-viewer 滞留 timer unmount 清理。loadTimer 句柄必存 + effect return cleanup clearTimeout——根修前滞留 timer 在 unmount/volumeId 变更后仍触发回调，CI 并发下 worker 销毁后触发 ReferenceError: window is not defined（PR#135 CI 首跑实证）。
+
 ## 1.1.0
 
 ### Minor Changes

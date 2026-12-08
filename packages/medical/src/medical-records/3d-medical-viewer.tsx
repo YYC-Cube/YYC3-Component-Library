@@ -144,7 +144,10 @@ export function MedicalViewer3D({ volumeId = "volume-1", onClose }: MedicalViewe
 
     try {
       // 模拟网络请求
-      setTimeout(() => {
+      // T-bug-11 flake 根修（1.1.1）：timer 句柄必存 + effect cleanup 必清——
+      // 根修前滞留 timer 在 unmount/volumeId 变更后仍触发回调，CI 并发下
+      // worker 销毁后触发 ReferenceError: window is not defined（PR#135 CI 首跑实证）
+      const loadTimer = setTimeout(() => {
         const volumeData = mockVolumeData.find((v) => v.id === volumeId)
         if (volumeData) {
           setVolume(volumeData)
@@ -163,6 +166,11 @@ export function MedicalViewer3D({ volumeId = "volume-1", onClose }: MedicalViewe
         }
         setLoading(false)
       }, 1000)
+
+      // unmount / volumeId 变更：清理滞留 timer（滞留回调不得越过卸载窗口）
+      return () => {
+        clearTimeout(loadTimer)
+      }
     } catch (err) {
       console.error("加载体积数据失败:", err)
       setError("加载体积数据失败，请稍后重试")
