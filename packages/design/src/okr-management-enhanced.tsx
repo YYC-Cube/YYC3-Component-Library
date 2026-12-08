@@ -87,7 +87,6 @@ interface NotificationRule {
 
 export function OKRManagementEnhanced() {
   const [selectedQuarter, setSelectedQuarter] = useState("2025-Q2")
-  const [selectedDepartment, setSelectedDepartment] = useState("all")
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [selectedOKR, setSelectedOKR] = useState<OKR | null>(null)
   const [activeTab, setActiveTab] = useState("overview")
@@ -187,57 +186,6 @@ export function OKRManagementEnhanced() {
     },
   ])
 
-  // 交互式进度更新
-  const handleProgressUpdate = useCallback(
-    (okrId: string, krId: string, newProgress: number) => {
-      setOkrs((prevOkrs) =>
-        prevOkrs.map((okr) => {
-          if (okr.id === okrId) {
-            const updatedKeyResults = okr.keyResults.map((kr) => {
-              if (kr.id === krId) {
-                // 根据进度自动更新状态
-                let newStatus: "on-track" | "at-risk" | "off-track" = "on-track"
-                if (newProgress < 40) newStatus = "off-track"
-                else if (newProgress < 70) newStatus = "at-risk"
-
-                return {
-                  ...kr,
-                  progress: newProgress,
-                  status: newStatus,
-                  lastUpdated: new Date().toLocaleDateString("zh-CN"),
-                }
-              }
-              return kr
-            })
-
-            // 重新计算OKR总进度
-            const avgProgress = Math.round(
-              updatedKeyResults.reduce((sum, kr) => sum + kr.progress, 0) / updatedKeyResults.length,
-            )
-
-            return {
-              ...okr,
-              keyResults: updatedKeyResults,
-              progress: avgProgress,
-            }
-          }
-          return okr
-        }),
-      )
-
-      // 显示成功提示
-      toast({
-        title: "进度更新成功",
-        description: `进度已更新为 ${newProgress}%`,
-        duration: 2000,
-      })
-
-      // 检查是否需要发送通知
-      checkProgressNotifications(okrId, newProgress)
-    },
-    [toast],
-  )
-
   // 里程碑切换
   const handleMilestoneToggle = useCallback(
     (okrId: string, krId: string, milestoneId: string) => {
@@ -281,21 +229,6 @@ export function OKRManagementEnhanced() {
     },
     [toast],
   )
-
-  // 检查进度通知
-  const checkProgressNotifications = (okrId: string, progress: number) => {
-    const okr = okrs.find((o) => o.id === okrId)
-    if (!okr) return
-
-    const progressRule = okr.notifications?.find((n) => n.type === "progress" && n.enabled)
-    if (progressRule && progressRule.threshold && progress < progressRule.threshold) {
-      toast({
-        title: "进度预警",
-        description: `目标"${okr.title}"进度低于预期，请关注`,
-        duration: 5000,
-      })
-    }
-  }
 
   // 自动刷新功能
   const handleAutoRefresh = useCallback(() => {
@@ -385,11 +318,7 @@ export function OKRManagementEnhanced() {
     }
   }
 
-  const filteredOKRs = okrs.filter((okr) => {
-    if (selectedDepartment !== "all" && okr.department !== selectedDepartment) return false
-    if (okr.quarter !== selectedQuarter) return false
-    return true
-  })
+  const filteredOKRs = okrs.filter((okr) => okr.quarter === selectedQuarter)
 
   // SMART目标设定向导
   const SMARTGuide = () => (

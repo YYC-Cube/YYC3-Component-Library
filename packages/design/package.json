@@ -23,7 +23,7 @@
     "type-check": "tsc --noEmit",
     "clean": "rm -rf dist",
     "test": "vitest run --root ../.. --config vitest.config.ts packages/design",
-    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/design/src/**/*.{ts,tsx}' --coverage.thresholds.statements=83 --coverage.thresholds.branches=78 --coverage.thresholds.functions=85 --coverage.thresholds.lines=84 packages/design"
+    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/design/src/**/*.{ts,tsx}' --coverage.thresholds.statements=84 --coverage.thresholds.branches=79 --coverage.thresholds.functions=85 --coverage.thresholds.lines=85 packages/design"
   },
   "dependencies": {
     "@iconify/react": "^6.0.4",
