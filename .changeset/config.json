@@ -8,9 +8,9 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [
-    "admin",
+    "@yyc3/app-admin",
     "playground",
     "storybook"
   ],
-  "___comment": "Phase 7 发包演练配置（对齐《存放利用》模板）。发布目标 npm 公网已落地。ignore 两私有 workspace app：防同名碰撞债——app「storybook」与 npm 库 storybook 同名，version 时曾把其 devDep ^10.6.2 误改写为私有版本号 ^1.0.2（PR#102 已登记撤销）；2026-12-05 D2 定案（config ignore 为过渡终态，改名根治撤单）：ignore 扩至三私有 workspace app（admin/playground/storybook）——apps/admin 0.0.2 私有应用同样暴露同名/版本提升误改写面，changeset version 消费前不再需要手工移出簿记（PR#97/#102 手法自本提交起对 admin 失效为冗余防线）"
+  "___comment": "Phase 7 发包演练配置（对齐《存放利用》模板）。发布目标 npm 公网已落地。ignore 三私有 workspace app：防同名碰撞债——app「storybook」与 npm 库 storybook 同名，version 时曾把其 devDep ^10.6.2 误改写为私有版本号 ^1.0.2（PR#102 已登记撤销）；2026-12-05 D2 定案（config ignore 为过渡终态，改名根治撤单）；2026-12-09 根治：原条目「admin」非真实包名（workspace 内不存在名为 admin 的包——apps/admin 实名 @yyc3/app-admin，packages/admin 实名 @yyc3/admin 且为已发布库禁 ignore），changesets 按包名匹配致该条目静默无效、@yyc3/app-admin 从未被忽略（每次 version 需手工补丁），修正为真名 @yyc3/app-admin 后 version 免簿记（playground/storybook 两名为真实包名核实无误保留）"
 }
