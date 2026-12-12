@@ -4,10 +4,11 @@
  *   （401/403/429 三拒绝臂 + 成功透传 + 限流头 minute/hour/day/default 四周期
  *   + 审计链 + 三层容错 catch 臂）+ requirePermissions 装饰器四臂
  *   + toolService 余量（getToolsByCategory/searchTools）
- * T-bug-14 登记（不修）：withApiAuth 引用 apiKeyService.getApiKeyById /
- *   logApiKeyUsage 两不存在方法——限流头与审计链生产环境恒静默失败
- *   （catch 吞 TypeError）。测试以方法注入驱动臂路径，修复待 W12+ 评估
- *   apiKeyService 公共 API 扩面。
+ * T-bug-14 登记（W11 时登记不修，W12 已修复）：withApiAuth 引用
+ *   apiKeyService.getApiKeyById / logApiKeyUsage 两不存在方法——限流头
+ *   与审计链生产环境恒静默失败（catch 吞 TypeError）。W11 以方法注入
+ *   驱动臂路径；W12 补装三方法真实现（本文件注入桩保留作回归对照，
+ *   真臂锁定见 auth-chain-w12.test.ts）。
  * @author YanYuCloudCube Team <admin@0379.email>
  * @version v1.0.0
  * @created 2026-12-12
