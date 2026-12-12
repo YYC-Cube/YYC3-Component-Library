@@ -177,11 +177,13 @@ describe('SLAMonitor T-bug-12 修复锁 + 深驱', () => {
     await settle(60);
     const targetNames = ['API网关可用性', '数据服务响应时间', '支付服务错误率', '认证服务吞吐量', '缓存服务延迟'];
     for (const name of targetNames) {
-      const row = Array.from(container.querySelectorAll('tr')).find((tr) =>
-        (tr.textContent ?? '').includes(name),
+      const row = Array.from(container.querySelectorAll('tr')).find(
+        (tr) => (tr.textContent ?? '').includes(name) && tr.querySelector('[role="switch"]'),
       );
       expect(row).toBeTruthy();
       // 行内三枚 icon 钮：Eye（查看）/Edit（编辑）/Trash2（删除，红色）。取首枚 = Eye
+      // （W14 T-bug-19 起 violation 种子入 24h 窗——目标行须以 Switch 角色与概览
+      // 「最近违反记录」同名行消歧）
       const iconBtns = Array.from(row!.querySelectorAll('button')).filter(
         (b) => b.querySelector('svg') && (b.textContent ?? '').trim() === '',
       );
@@ -208,8 +210,8 @@ describe('SLAMonitor T-bug-12 修复锁 + 深驱', () => {
       }
     }
     // 有选中目标后再点 刷新数据 → handleRefresh 真臂（loadMeasurementData 重跑）
-    const row = Array.from(container.querySelectorAll('tr')).find((tr) =>
-      (tr.textContent ?? '').includes('API网关可用性'),
+    const row = Array.from(container.querySelectorAll('tr')).find(
+      (tr) => (tr.textContent ?? '').includes('API网关可用性') && tr.querySelector('[role="switch"]'),
     );
     const iconBtns = Array.from(row!.querySelectorAll('button')).filter(
       (b) => b.querySelector('svg') && (b.textContent ?? '').trim() === '',
@@ -228,8 +230,8 @@ describe('SLAMonitor T-bug-12 修复锁 + 深驱', () => {
     const { container } = render(<SLAMonitor />);
     await settle(60);
     // 行内 Edit（第二枚 icon 钮）
-    const row = Array.from(container.querySelectorAll('tr')).find((tr) =>
-      (tr.textContent ?? '').includes('数据服务响应时间'),
+    const row = Array.from(container.querySelectorAll('tr')).find(
+      (tr) => (tr.textContent ?? '').includes('数据服务响应时间') && tr.querySelector('[role="switch"]'),
     );
     const iconBtns = Array.from(row!.querySelectorAll('button')).filter(
       (b) => b.querySelector('svg') && (b.textContent ?? '').trim() === '',
@@ -247,17 +249,19 @@ describe('SLAMonitor T-bug-12 修复锁 + 深驱', () => {
     expect(container.textContent).toContain('SLA目标管理');
   });
 
-  it('Trash 钮 → handleConfirmDelete 置位（AlertDialog 缺件为存量死臂登记）不崩', async () => {
+  it('Trash 钮 → handleConfirmDelete 置位 + AlertDialog 确认框真渲染（W14 T-bug-20 修复锁）不崩', async () => {
     const { container } = render(<SLAMonitor />);
     await settle(60);
-    const row = Array.from(container.querySelectorAll('tr')).find((tr) =>
-      (tr.textContent ?? '').includes('支付服务错误率'),
+    const row = Array.from(container.querySelectorAll('tr')).find(
+      (tr) => (tr.textContent ?? '').includes('支付服务错误率') && tr.querySelector('[role="switch"]'),
     );
     const iconBtns = Array.from(row!.querySelectorAll('button')).filter(
       (b) => b.querySelector('svg') && (b.textContent ?? '').trim() === '',
     );
     await user().click(iconBtns[2]);
     await settle(30);
+    // W14 T-bug-20 修复锁：确认对话框现经 portal 真渲染（原「缺件死臂登记」已清）
+    expect(document.body.textContent).toContain('确认删除SLA目标');
     // 无确认对话框渲染（死臂登记）——组件仍稳定
     expect(container.textContent).toContain('SLA目标管理');
   });
