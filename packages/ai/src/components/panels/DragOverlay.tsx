@@ -45,8 +45,8 @@ const panelMeta: Record<PanelType, { label: string; icon: React.ElementType; col
   "task-board": { label: "任务看板", icon: LayoutDashboard, color: "#00ff87" },
 };
 
-/* ─── 放置区域类型 ─── */
-type DropZone = "left" | "right" | "top" | "bottom" | "center" | null;
+/* ─── 放置区域类型（W24 死状态甄别后删除：DropZone 联合类型仅被下方
+   已删死状态引用——「跨区放置高亮」设计未接线残留，见 W24 甄别注记）─── */
 
 /* ─── 拖拽预览卡片 ─── */
 const DragPreviewCard: React.FC<{
@@ -125,14 +125,16 @@ export const DragOverlay: React.FC = () => {
     itemType: monitor.getItemType(),
   }));
 
-  const [dropZone, setDropZone] = useState<DropZone>(null);
+  // W24 死状态甄别（W23 登记残留项复核）：原 `const [dropZone, setDropZone]
+  // = useState<DropZone>(null)` 声明后恒不读（唯一写点 = 本 effect 早退分支
+  // 的 setDropZone(null) 重置）——真死臂实证，对齐 W22 DropIndicator 双副本
+  // 死组件源删先例摘除；快照预览/吸附线/遮罩为活链不受影响。
   const [snapLines, setSnapLines] = useState<{ x?: number; y?: number }[]>([]);
 
   // Calculate snap lines based on existing panel boundaries
   useEffect(() => {
     if (!isDragging || !currentOffset) {
       setSnapLines([]);
-      setDropZone(null);
       return;
     }
 
