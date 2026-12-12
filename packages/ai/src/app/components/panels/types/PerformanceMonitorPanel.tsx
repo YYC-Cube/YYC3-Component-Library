@@ -126,6 +126,104 @@ const mockNetworkRequests = [
   { url: "/api/file/tree", method: "GET", status: 304, duration: 22, size: "0 B" },
 ];
 
+/* ─── 指标卡片 ───
+ * W15 T-bug-22 修复：主面板引用未定义的 MetricCard（原文件既未定义也未导入），
+ * 挂载即 ReferenceError 全面板崩溃——生产环境性能监控面板恒不可用。
+ * 补齐与调用点五 props（icon/label/value/unit/color/trend/status）对齐的定义。 */
+const MetricCard: React.FC<{
+  icon: React.ElementType;
+  label: string;
+  value: number;
+  unit: string;
+  color: string;
+  trend?: "up" | "down" | "stable";
+  status?: "good" | "warn" | "bad";
+}> = ({ icon: Icon, label, value, unit, color, trend, status }) => {
+  const statusColors: Record<"good" | "warn" | "bad", string> = {
+    good: "#00ff87",
+    warn: "#ffb86c",
+    bad: "#ff6b6b",
+  };
+  return (
+    <div
+      className="rounded-xl px-3 py-2.5 transition-all"
+      style={{ background: `${color}08`, border: `1px solid ${color}18` }}
+    >
+      <div
+        className="flex items-center gap-1.5"
+        style={{ fontSize: "9.5px", color: "rgba(255,255,255,0.35)" }}
+      >
+        <Icon size={11} style={{ color }} />
+        {label}
+        {status && (
+          <span
+            className="ml-auto w-1.5 h-1.5 rounded-full flex-shrink-0"
+            style={{ background: statusColors[status] }}
+          />
+        )}
+      </div>
+      <div className="flex items-baseline gap-1 mt-1">
+        <span style={{ fontSize: "16px", fontWeight: 600, color }}>{value}</span>
+        <span style={{ fontSize: "9.5px", color: "rgba(255,255,255,0.3)" }}>{unit}</span>
+        {trend === "up" && <TrendingUp size={10} style={{ color: "#00ff87" }} />}
+        {trend === "down" && <TrendingDown size={10} style={{ color: "#ff6b6b" }} />}
+        {trend === "stable" && <Minus size={10} style={{ color: "rgba(255,255,255,0.2)" }} />}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Mini 趋势图 ───
+ * W15 T-bug-23 修复：主面板 samples.length > 2 门内引用未定义的 MiniChart
+ * （原文件既未定义也未导入），性能监控运行约 3 秒（第 3 个采样落地）即
+ * ReferenceError 全面板崩溃——补齐与调用点四 props（data/dataKey/color/
+ * title）对齐的 recharts 面积图定义。 */
+const MiniChart: React.FC<{
+  data: Array<Record<string, number>>;
+  dataKey: string;
+  color: string;
+  title: string;
+}> = ({ data, dataKey, color, title }) => {
+  const last = data.length > 0 ? data[data.length - 1][dataKey] : undefined;
+  return (
+    <div
+      className="rounded-xl p-2"
+      style={{ background: `${color}06`, border: `1px solid ${color}18` }}
+    >
+      <div className="flex items-center justify-between mb-1">
+        <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.4)" }}>{title}</span>
+        <span style={{ fontSize: "10px", color, fontWeight: 600 }}>
+          {last ?? "--"}
+        </span>
+      </div>
+      <div style={{ height: 48 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 2, right: 2, bottom: 0, left: 2 }}>
+            <defs>
+              <linearGradient id={`mini-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <XAxis dataKey="time" hide />
+            <YAxis hide />
+            <RechartsTooltip wrapperStyle={{ display: "none" }} />
+            <Area
+              type="monotone"
+              dataKey={dataKey}
+              stroke={color}
+              strokeWidth={1.5}
+              fill={`url(#mini-${dataKey})`}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
 /* ─── 主面板 ─── */
 export const PerformanceMonitorPanel: React.FC = () => {
   const [monitoring, setMonitoring] = useState(true);
