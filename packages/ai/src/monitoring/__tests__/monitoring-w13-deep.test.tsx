@@ -163,7 +163,7 @@ describe('AlertConfiguration 深交互链（W13）', () => {
     expect(container.textContent).not.toContain('创建新告警规则');
     // 二次保存成功后 3s 横幅清除（setTimeout 链）——真实定时器等 3.2s
     await settle(3200);
-  });
+  }, 15000);
 
   it('规则编辑链：行内 Edit → 表单预填（编辑告警规则）→ 改名 → 保存 → 行内更新', async () => {
     const { container } = render(<AlertConfiguration />);
@@ -208,7 +208,7 @@ describe('AlertConfiguration 深交互链（W13）', () => {
     expect(findRow()).toBeUndefined();
     expect(container.textContent).toContain('保存成功');
     await settle(3200);
-  });
+  }, 15000);
 
   it('渠道链：创建（email 默认配置臂）→ 编辑 email/slack/webhook 三型配置字段 → sms 默认臂 → 删除渠道臂', async () => {
     const { container } = render(<AlertConfiguration />);
@@ -276,7 +276,7 @@ describe('AlertConfiguration 深交互链（W13）', () => {
     await settle(40);
     expect(findW13Channel()).toBeUndefined();
     await settle(3200);
-  });
+  }, 15000);
 });
 
 // ============================================================
@@ -321,7 +321,7 @@ describe('SLAMonitoring 深交互链（W13）', () => {
     await settle(20);
     expect(container.textContent).not.toContain('创建新SLA协议');
     await settle(3200);
-  });
+  }, 15000);
 
   it('SLA 协议编辑链：行内 Edit（第二枚 icon 钮）→ 预填表单改名 → 保存 → 行内更新', async () => {
     const { container } = render(<SLAMonitoring />);
@@ -371,7 +371,7 @@ describe('SLAMonitoring 深交互链（W13）', () => {
     await settle(40);
     expect(findRow()).toBeUndefined();
     await settle(3200);
-  });
+  }, 15000);
 });
 
 // ============================================================
@@ -410,7 +410,7 @@ describe('FaultRecoveryConfiguration 深交互链（W13 + T-bug-16 修复锁）'
     await settle(30);
     expect(container.textContent).toContain('服务不可用恢复策略-W13改');
     await settle(3200);
-  });
+  }, 15000);
 
   it('恢复操作嵌套链：编辑策略 → 添加操作 → 操作表单保存（列表落项）→ 操作编辑改名 → 删除操作真臂（T-bug-16 修复锁：操作删除误路由 handleDeletePolicy 已修正）', async () => {
     const { container } = render(<FaultRecoveryConfiguration />);
@@ -477,7 +477,7 @@ describe('FaultRecoveryConfiguration 深交互链（W13 + T-bug-16 修复锁）'
     await settle(40);
     expect(findPolicyRow()).toBeUndefined();
     await settle(3200);
-  });
+  }, 15000);
 });
 
 // ============================================================
@@ -520,7 +520,7 @@ describe('AutoRemediation 深交互链（W13）', () => {
     await settle(30);
     expect(container.textContent).toContain('重启服务-W13改');
     await settle(3200);
-  });
+  }, 15000);
 
   it('操作删除链：取消臂 + 确认删除臂', async () => {
     const { container } = render(<AutoRemediation />);
@@ -540,7 +540,7 @@ describe('AutoRemediation 深交互链（W13）', () => {
     expect(findRow()).toBeUndefined();
     expect(container.textContent).toContain('保存成功');
     await settle(3200);
-  });
+  }, 15000);
 
   it('执行历史详情链：history 页签 → 查看详情 → execution-details 详情渲染 + services 页签 + 动作类型 Select 枚举', async () => {
     const { container } = render(<AutoRemediation />);
