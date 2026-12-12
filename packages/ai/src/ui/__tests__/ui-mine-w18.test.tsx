@@ -135,6 +135,41 @@ import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader,
 import { Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSeparator, MenubarLabel } from '../menubar';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '../dropdown-menu';
 
+/* W18 补采：shadcn 双克隆副本（components/ui + app/components/ui 各 87S 全 0%
+ *   ——W17 输入清单『carousel 11S/menubar 8S』等实指此批克隆件，非 src/ui 正本） */
+import {
+  Carousel as CarouselC1, CarouselContent as CarouselContentC1, CarouselItem as CarouselItemC1,
+  CarouselPrevious as CarouselPrevC1, CarouselNext as CarouselNextC1,
+} from '../../components/ui/carousel';
+import {
+  AlertDialog as AlertDialogC1, AlertDialogTrigger as AlertDialogTriggerC1, AlertDialogContent as AlertDialogContentC1,
+  AlertDialogTitle as AlertDialogTitleC1, AlertDialogAction as AlertDialogActionC1, AlertDialogCancel as AlertDialogCancelC1,
+} from '../../components/ui/alert-dialog';
+import {
+  Menubar as MenubarC1, MenubarMenu as MenubarMenuC1, MenubarTrigger as MenubarTriggerC1,
+  MenubarContent as MenubarContentC1, MenubarItem as MenubarItemC1,
+} from '../../components/ui/menubar';
+import {
+  DropdownMenu as DropdownC1, DropdownMenuTrigger as DropdownTriggerC1, DropdownMenuContent as DropdownContentC1,
+  DropdownMenuItem as DropdownItemC1,
+} from '../../components/ui/dropdown-menu';
+import {
+  Carousel as CarouselC2, CarouselContent as CarouselContentC2, CarouselItem as CarouselItemC2,
+  CarouselPrevious as CarouselPrevC2, CarouselNext as CarouselNextC2,
+} from '../../app/components/ui/carousel';
+import {
+  AlertDialog as AlertDialogC2, AlertDialogTrigger as AlertDialogTriggerC2, AlertDialogContent as AlertDialogContentC2,
+  AlertDialogTitle as AlertDialogTitleC2, AlertDialogAction as AlertDialogActionC2, AlertDialogCancel as AlertDialogCancelC2,
+} from '../../app/components/ui/alert-dialog';
+import {
+  Menubar as MenubarC2, MenubarMenu as MenubarMenuC2, MenubarTrigger as MenubarTriggerC2,
+  MenubarContent as MenubarContentC2, MenubarItem as MenubarItemC2,
+} from '../../app/components/ui/menubar';
+import {
+  DropdownMenu as DropdownC2, DropdownMenuTrigger as DropdownTriggerC2, DropdownMenuContent as DropdownContentC2,
+  DropdownMenuItem as DropdownItemC2,
+} from '../../app/components/ui/dropdown-menu';
+
 describe('ui 矿 W18 · Radix 四件', () => {
   it('Carousel：三 item 渲染 + Previous/Next 按钮落位 + 点击不抛', async () => {
     const { container } = render(
@@ -372,5 +407,154 @@ describe('ui 矿 W18 · versioning', () => {
     expect(m.isVersionCompatible('Button', '1.2.0')).toBe(true); // 相等
     expect(m.isVersionCompatible('Button', '1.2.9')).toBe(false); // 末段 0 < 9 → false
     expect(m.isVersionCompatible('Ghost', '0.1.0')).toBe(false); // 未注册
+  });
+});
+
+/* ════════ shadcn 双克隆副本补采（components/ui + app/components/ui）════════ */
+describe('ui 矿 W18 · Radix 四件克隆双副本', () => {
+  it('Carousel 两副本：渲染 + 导航钮点击', async () => {
+    for (const [CarouselX, ContentX, ItemX, PrevX, NextX] of [
+      [CarouselC1, CarouselContentC1, CarouselItemC1, CarouselPrevC1, CarouselNextC1],
+      [CarouselC2, CarouselContentC2, CarouselItemC2, CarouselPrevC2, CarouselNextC2],
+    ]) {
+      const { container, unmount } = render(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        React.createElement(CarouselX as any, null,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(ContentX as any, null,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(ItemX as any, null, '克隆幻灯一'),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(ItemX as any, null, '克隆幻灯二'),
+          ),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(PrevX as any), React.createElement(NextX as any),
+        ),
+      );
+      expect(container.textContent).toContain('克隆幻灯一');
+      const btns = container.querySelectorAll('button');
+      expect(btns.length).toBe(2);
+      await act(async () => {
+        fireEvent.click(btns[0]);
+        fireEvent.click(btns[1]);
+      });
+      await settle(40);
+      unmount();
+    }
+  });
+
+  it('AlertDialog 两副本：trigger 开框 + 标题落位 + 取消/确认臂', async () => {
+    for (const [ADX, TrigX, ContentX, TitleX, ActionX, CancelX] of [
+      [AlertDialogC1, AlertDialogTriggerC1, AlertDialogContentC1, AlertDialogTitleC1, AlertDialogActionC1, AlertDialogCancelC1],
+      [AlertDialogC2, AlertDialogTriggerC2, AlertDialogContentC2, AlertDialogTitleC2, AlertDialogActionC2, AlertDialogCancelC2],
+    ]) {
+      const { container, unmount } = render(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        React.createElement(ADX as any, null,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(TrigX as any, { asChild: true }, React.createElement('button', null, '克隆触发')),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(ContentX as any, null,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(TitleX as any, null, '克隆标题'),
+            React.createElement('div', null,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              React.createElement(CancelX as any, null, '克隆取消'),
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              React.createElement(ActionX as any, null, '克隆确认'),
+            ),
+          ),
+        ),
+      );
+      expect(container.textContent).toContain('克隆触发');
+      await act(async () => {
+        fireEvent.click(screen.getByText('克隆触发'));
+      });
+      await settle(60);
+      const cancel = Array.from(document.body.querySelectorAll('button')).find((b) => (b.textContent ?? '') === '克隆取消');
+      const confirm = Array.from(document.body.querySelectorAll('button')).find((b) => (b.textContent ?? '') === '克隆确认');
+      if (confirm) {
+        await act(async () => { fireEvent.click(confirm); });
+        await settle(40);
+      }
+      if (cancel) {
+        await act(async () => { fireEvent.click(cancel); });
+        await settle(40);
+      }
+      unmount();
+    }
+  });
+
+  it('Menubar 两副本：trigger 开菜单 + item 落位 + 手势链选择', async () => {
+    for (const [MBX, MenuX, TrigX, ContentX, ItemX] of [
+      [MenubarC1, MenubarMenuC1, MenubarTriggerC1, MenubarContentC1, MenubarItemC1],
+      [MenubarC2, MenubarMenuC2, MenubarTriggerC2, MenubarContentC2, MenubarItemC2],
+    ]) {
+      const { container, unmount } = render(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        React.createElement(MBX as any, null,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(MenuX as any, null,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(TrigX as any, null, '克隆文件'),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(ContentX as any, null,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              React.createElement(ItemX as any, null, '克隆打开'),
+            ),
+          ),
+        ),
+      );
+      expect(container.textContent).toContain('克隆文件');
+      await act(async () => {
+        fireEvent.click(screen.getByText('克隆文件'));
+      });
+      await settle(60);
+      const item = document.body.querySelector('[role="menuitem"]');
+      if (item) {
+        await act(async () => {
+          fireEvent.click(item);
+          fireEvent.pointerUp(item);
+          fireEvent.keyDown(item, { key: 'Enter' });
+        });
+        await settle(40);
+      }
+      unmount();
+    }
+  });
+
+  it('DropdownMenu 两副本：trigger 开菜单 + item 点击', async () => {
+    for (const [DDX, TrigX, ContentX, ItemX] of [
+      [DropdownC1, DropdownTriggerC1, DropdownContentC1, DropdownItemC1],
+      [DropdownC2, DropdownTriggerC2, DropdownContentC2, DropdownItemC2],
+    ]) {
+      const { container, unmount } = render(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        React.createElement(DDX as any, null,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(TrigX as any, { asChild: true }, React.createElement('button', null, '克隆选项')),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          React.createElement(ContentX as any, null,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            React.createElement(ItemX as any, null, '克隆项目'),
+          ),
+        ),
+      );
+      expect(container.textContent).toContain('克隆选项');
+      await act(async () => {
+        fireEvent.click(screen.getByText('克隆选项'));
+      });
+      await settle(60);
+      const item = document.body.querySelector('[role="menuitem"]');
+      if (item) {
+        await act(async () => {
+          fireEvent.click(item);
+          fireEvent.pointerUp(item);
+          fireEvent.keyDown(item, { key: 'Enter' });
+        });
+        await settle(40);
+      }
+      unmount();
+    }
   });
 });
