@@ -324,6 +324,18 @@ const SLAMonitor: React.FC = () => {
 
   // 实时更新定时器
   const updateIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  /* T-bug-18 修复（2026-12-12 W13）：startRealtimeUpdates 仅在 mount 时执行一次，
+   * setInterval 回调闭包捕获首帧 selectedSlaTarget（恒 null）——实时数据更新
+   * 在生产环境永不生效（选中目标后 5s 定时器空转）。补 ref 镜像最新态，
+   * 回调/updateMeasurementData 均读 ref。 */
+  const selectedSlaTargetRef = useRef<SLATarget | null>(null);
+  const measurementDataRef = useRef<SLAMeasurement[]>([]);
+  useEffect(() => {
+    selectedSlaTargetRef.current = selectedSlaTarget;
+  }, [selectedSlaTarget]);
+  useEffect(() => {
+    measurementDataRef.current = measurementData;
+  }, [measurementData]);
 
   // 加载数据
   useEffect(() => {
@@ -362,11 +374,11 @@ const SLAMonitor: React.FC = () => {
     }
   }, [selectedSlaTarget, timeRange]);
 
-  // 启动实时数据更新
+  // 启动实时数据更新（T-bug-18 修复：读 ref 镜像，闭包不再捕获首帧 null）
   const startRealtimeUpdates = () => {
     updateIntervalRef.current = setInterval(() => {
       // 模拟实时数据更新
-      if (selectedSlaTarget) {
+      if (selectedSlaTargetRef.current) {
         updateMeasurementData();
       }
     }, 5000); // 每5秒更新一次
@@ -484,30 +496,31 @@ const SLAMonitor: React.FC = () => {
     calculatePerformanceMetrics(data, matchedTarget);
   };
 
-  // 更新度量数据（实时更新）
+  // 更新度量数据（实时更新；T-bug-18 修复：读 ref 镜像最新态）
   const updateMeasurementData = () => {
-    if (!selectedSlaTarget || measurementData.length === 0) return;
-    
-    const newData = [...measurementData];
+    const currentTarget = selectedSlaTargetRef.current;
+    if (!currentTarget || measurementDataRef.current.length === 0) return;
+
+    const newData = [...measurementDataRef.current];
     const now = new Date();
-    
+
     // 移除最旧的数据点
     newData.shift();
-    
+
     // 添加新的数据点
     let value = 0;
     let status = 'normal';
-    
+
     // 根据不同的度量类型生成合理的随机值
-    switch (selectedSlaTarget.metricType) {
+    switch (currentTarget.metricType) {
       case 'availability':
         value = 99.8 + Math.random() * 0.2;
         // 随机模拟问题
         if (Math.random() < 0.05) {
           value = 99.5 - Math.random() * 0.8;
         }
-        status = value >= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value >= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value >= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value >= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'response_time':
         value = 100 + Math.random() * 200;
@@ -515,8 +528,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 300 + Math.random() * 100;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'error_rate':
         value = 0.01 + Math.random() * 0.19;
@@ -524,8 +537,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 0.5 + Math.random() * 0.5;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'throughput':
         value = 800 + Math.random() * 400;
@@ -533,8 +546,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 600 + Math.random() * 200;
         }
-        status = value >= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value >= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value >= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value >= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'latency':
         value = 5 + Math.random() * 15;
@@ -542,24 +555,24 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 20 + Math.random() * 10;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       default:
         value = Math.random() * 100;
         status = 'normal';
     }
-    
+
     newData.push({
       timestamp: now.toISOString(),
       value: parseFloat(value.toFixed(2)),
       status
     });
-    
+
     setMeasurementData(newData);
-    
+
     // 重新计算性能指标
-    calculatePerformanceMetrics(newData, selectedSlaTarget);
+    calculatePerformanceMetrics(newData, currentTarget);
   };
 
   // 计算性能指标
