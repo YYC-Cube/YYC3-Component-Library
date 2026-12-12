@@ -332,6 +332,18 @@ export class PermissionService {
   }
   
   /**
+   * 获取 API 密钥使用统计
+   * T-bug-14 修复（2026-12-12 W12）：withApiAuth 限流响应头链此前引用
+   * 不存在的 getApiKeyUsage——生产环境恒 TypeError 静默失败（catch 吞），
+   * X-RateLimit-Remaining/Reset 头永不产出。补装真实现（读使用统计表）。
+   * @param apiKeyId API密钥ID
+   * @returns 使用统计（含 requestHistory），未初始化返回 undefined
+   */
+  getApiKeyUsage(apiKeyId: string): ApiKeyUsage | undefined {
+    return this.apiKeyUsage.get(apiKeyId);
+  }
+
+  /**
    * 检查API密钥是否超出速率限制
    * @param apiKeyId API密钥ID
    * @returns 是否超出限制

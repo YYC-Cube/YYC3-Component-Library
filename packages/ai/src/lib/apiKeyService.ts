@@ -10,6 +10,20 @@
 import { ApiKey, ApiKeyUsage, Permission } from '@/lib/permissionService';
 import { ApiKeyRequestParams, ApiKeyResponse, ApiKeyListItem } from '@/types/auth';
 
+// API密钥审计日志条目（T-bug-14 修复，2026-12-12 W12：withApiAuth 审计链
+// 此前引用不存在的 logApiKeyUsage——生产环境恒静默失败。补装真实内存审计链）
+export interface ApiKeyAuditLogEntry {
+  apiKeyId: string;
+  ownerId: string;
+  path: string;
+  method: string;
+  ip?: string;
+  userAgent?: string;
+  responseTime: number;
+  /** 写入时刻（服务端补齐，调用方不可伪造） */
+  timestamp: string;
+}
+
 // API密钥存储接口
 interface ApiKeyStorage {
   save(key: ApiKey): Promise<void>;
@@ -77,6 +91,8 @@ class MockApiKeyStorage implements ApiKeyStorage {
 export class ApiKeyService {
   private storage: ApiKeyStorage;
   private usageData: Map<string, ApiKeyUsage> = new Map();
+  /** 审计链（T-bug-14 修复 W12）：withApiAuth auditEnabled 真臂落点 */
+  private auditLog: ApiKeyAuditLogEntry[] = [];
   
   constructor(storage?: ApiKeyStorage) {
     this.storage = storage || new MockApiKeyStorage();
@@ -216,6 +232,43 @@ export class ApiKeyService {
     return true;
   }
   
+  /**
+   * 按 ID 获取 API 密钥完整信息
+   * T-bug-14 修复（2026-12-12 W12）：withApiAuth 限流响应头链此前引用
+   * 不存在的 getApiKeyById——生产环境恒 TypeError 静默失败（catch 吞），
+   * 限流头永不产出。补装真实现（读存储）。
+   * @param apiKeyId API密钥ID
+   * @returns API密钥完整信息（含 rateLimit），不存在返回 null
+   */
+  async getApiKeyById(apiKeyId: string): Promise<ApiKey | null> {
+    return this.storage.getById(apiKeyId);
+  }
+
+  /**
+   * 记录 API 密钥使用审计日志
+   * T-bug-14 修复（2026-12-12 W12）：withApiAuth auditEnabled 审计链此前
+   * 引用不存在的 logApiKeyUsage——生产环境恒静默失败，审计链断。
+   * 补装真实现：内存审计链（与 usageData 同域，时间戳服务端补齐），
+   * 经 getApiKeyAuditLog 检索。
+   * @param entry 审计条目（timestamp 由服务端写入时刻补齐）
+   */
+  async logApiKeyUsage(entry: Omit<ApiKeyAuditLogEntry, 'timestamp'>): Promise<void> {
+    this.auditLog.push({ ...entry, timestamp: new Date().toISOString() });
+    // 审计链上限（与 requestHistory 同规：1000 条，FIFO 溢出）
+    if (this.auditLog.length > 1000) {
+      this.auditLog.shift();
+    }
+  }
+
+  /**
+   * 检索 API 密钥使用审计日志
+   * @param apiKeyId 可选——按密钥过滤；缺省返回全链
+   * @returns 审计条目数组（写入序）
+   */
+  getApiKeyAuditLog(apiKeyId?: string): ApiKeyAuditLogEntry[] {
+    return apiKeyId ? this.auditLog.filter(e => e.apiKeyId === apiKeyId) : [...this.auditLog];
+  }
+
   /**
    * 获取用户的所有API密钥列表
    * @param ownerId 所有者ID
