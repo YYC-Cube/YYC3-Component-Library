@@ -135,7 +135,9 @@ import LoginPage from '../auth/login/page';
 import RegisterPage from '../auth/register/page';
 import ConversationsPage from '../conversations/page';
 import OfflinePage from '../offline/page';
-import SearchPage from '../search/page';
+// W25：SearchPage 深驱臂迁至 pages-w25-me-search 接管片（根因定位完结：
+// useSearchParams mock 厂每渲染新实例 × useEffect [searchParams] =
+// 无限 setState 循环 → SIGABRT 假"挂起"；根修后本文件不再静态引入）
 
 beforeEach(() => {
   navPush.mockClear();
@@ -206,18 +208,8 @@ describe('W24 route page 深驱臂·offline 导航链（双臂）', () => {
   });
 });
 
-
-describe.skip('W24 route page 深驱臂·search 搜索链（登记性跳过：SIGABRT 变动点——deep 曾通，本机 forks+jsdom 组合敏感，#147-#154 同类本地红待 CI 判定；覆盖缺口列 W25 输入）', () => {
-  it('输入提交 → 1s 假延迟后结果标题渲染', async () => {
-    const user = userEvent.setup();
-    render(<SearchPage />);
-    const input = screen.getByPlaceholderText('输入您要搜索的内容...');
-    await user.type(input, 'w24 量子检索');
-    await user.keyboard('{Enter}');
-    const hit = await waitFor(
-      () => screen.getByText(/w24 量子检索 - 详细解析和应用指南/),
-      { timeout: 3000 },
-    );
-    expect(hit).toBeTruthy();
-  });
-});
+// W25：search 深驱臂 describe.skip 块已撤——根因定位完结（useSearchParams
+// mock 厂每渲染新实例 × useEffect [searchParams] 无限 setState 循环，
+// SIGABRT 假"挂起"非资源特异性非代码问题），根修接管片
+// pages-w25-me-search 全采九臂（auto-search/建议点击/类型过滤/语音双臂/
+// 文件上传/返回链），本文件不再保留跳过登记。

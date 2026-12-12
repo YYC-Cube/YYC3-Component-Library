@@ -180,5 +180,14 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['packages/*/src/**/*.{test,spec}.{ts,tsx}'],
     setupFiles: ['./vitest.setup.ts'],
+    // 批次③W25（2026-12-13）资源 ceiling 治理：vitest forks 池 isolate 模式
+    // 每文件一 worker（124 文件 = 124 worker 生成），并发上限 = CPU 核数——
+    // CI 4 vCPU 宿主 4 worker 并发 × 重图冒烟片各至堆顶 GC 抖动 = OOM→
+    // SIGABRT/挂起谱系（W23-W24 七波实证）。'50%' 并发对折：CI 2 worker
+    // （峰内存 ~-50%），本地 16 核 8 worker（峰 RSS 3.26GB→~2GB 实测），
+    // 全量单跑时长 +~40% 仍在时限内。配合 W25 根因件：挂起真身 =
+    // useSearchParams mock 厂每渲染新实例 × 页面 useEffect [searchParams]
+    // 无限 setState 循环（见 packages/ai/src/__tests__/pages-w25-me-search）。
+    maxWorkers: '50%',
   },
 });

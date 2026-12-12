@@ -516,9 +516,12 @@ type Entry = {
   props?: Record<string, unknown>;
 };
 
-/* ── A 组条目表：admin 族 + dashboard/ai-ops 族（35 件）── */
+/* ── A 组条目表：admin 族 + dashboard/ai-ops 族（35 件）──
+   W25 变更：search/page 登记性跳过已撤——根因定位完结
+   （useSearchParams mock 厂每渲染新实例 × 页面 useEffect
+   [searchParams] = 无限 setState 循环 → 堆 88s 灌满 4GB →
+   SIGABRT 假"挂起"），根修后由 pages-w25-me-search 接管片全采。 */
 const ENTRIES: Entry[] = [
-  { id: 'search/page', load: () => import('../search/page'), skip: true },
   { id: 'settings/page', load: () => import('../settings/page') },
   { id: 'system-status/page', load: () => import('../system-status/page') },
   { id: 'templates/page', load: () => import('../templates/page') },
@@ -528,7 +531,7 @@ const ENTRIES: Entry[] = [
 
 describe('route page.tsx 0% 面冒烟 分片八之二（W24）', () => {
   it('条目表完整性守卫（112 件全量不变式）', () => {
-    expect(ENTRIES).toHaveLength(6);
+    expect(ENTRIES).toHaveLength(5);
   });
 
   it.each(ENTRIES)('$id 渲染冒烟', async (e: Entry) => {
