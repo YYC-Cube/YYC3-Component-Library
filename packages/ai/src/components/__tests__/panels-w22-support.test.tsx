@@ -26,6 +26,9 @@
 //  · 死组件甄别登记（非 bug）：DragOverlay.tsx DropIndicator
 //    （101-177）定义后零引用（grep 全库仅定义行）——放置指示器
 //    未接线遗留实现，S/B 结构性 0% 归档不追
+//    → W23（2026-12-13）已按 design 死函数删除先例双副本源删
+//    （src/components/panels + src/app/components/panels 各 -79 行），
+//    本文件渲染链不触其定义（删除后四臂全绿复核）
 // ============================================================
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
