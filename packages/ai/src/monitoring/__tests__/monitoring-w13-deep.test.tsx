@@ -580,7 +580,10 @@ describe('SLAMonitor 实时链与详情臂（W13）', () => {
     // 依次查看五目标（各 metricType 臂进入 loadMeasurementData/updateMeasurementData switch）
     const targetNames = ['API网关可用性', '数据服务响应时间', '支付服务错误率', '认证服务吞吐量', '缓存服务延迟'];
     for (const name of targetNames) {
-      const row = Array.from(container.querySelectorAll('tr')).find((tr) => (tr.textContent ?? '').includes(name));
+      // W14 T-bug-19 起种子违反入 24h 窗——目标行以 Switch 角色与概览「最近违反记录」同名行消歧
+      const row = Array.from(container.querySelectorAll('tr')).find(
+        (tr) => (tr.textContent ?? '').includes(name) && tr.querySelector('[role="switch"]'),
+      );
       const iconBtns = rowIconBtns(row!);
       await user().click(iconBtns[0]);
       await act(async () => {
@@ -599,8 +602,8 @@ describe('SLAMonitor 实时链与详情臂（W13）', () => {
     }
     // 末尾保持选中目标（API网关可用性）→ interval 5s ×3 真臂
     // （updateMeasurementData：shift 最旧点 + push 新点 + calculatePerformanceMetrics 重算）
-    const lastRow = Array.from(container.querySelectorAll('tr')).find((tr) =>
-      (tr.textContent ?? '').includes('API网关可用性'),
+    const lastRow = Array.from(container.querySelectorAll('tr')).find(
+      (tr) => (tr.textContent ?? '').includes('API网关可用性') && tr.querySelector('[role="switch"]'),
     );
     await user().click(rowIconBtns(lastRow!)[0]);
     await act(async () => {
@@ -633,14 +636,14 @@ describe('SLAMonitor 实时链与详情臂（W13）', () => {
     // 违反记录区（低/中/高/严重 四档全在 seed）
     expect(container.textContent).toContain('SLA违反记录');
     // 目标详情：查看 → renderSlaDetails 内联渲染（性能数据卡臂）
-    const row = Array.from(container.querySelectorAll('tr')).find((tr) =>
-      (tr.textContent ?? '').includes('API网关可用性'),
+    const row = Array.from(container.querySelectorAll('tr')).find(
+      (tr) => (tr.textContent ?? '').includes('API网关可用性') && tr.querySelector('[role="switch"]'),
     );
     expect(row).toBeTruthy();
     await user().click(rowIconBtns(row!)[0]);
     await settle(60);
     expect(container.textContent).toContain('SLA目标详情');
-    // 详情页编辑钮（置 showEditForm——表单 UI 缺件为 W11 存量死臂登记）
+    // 详情页编辑钮（W14 T-bug-20：编辑表单现真渲染——原「缺件死臂登记」已清）
     const editBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       (b.textContent ?? '').includes('编辑'),
     );
