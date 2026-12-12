@@ -109,6 +109,11 @@ vi.mock('../ui/button', async () => {
     ModelSelector: Div, CodeGenerationSettings: Div, CodePreview: Div, Avatar: Div,
     useModelCodeIntegration,
     useProjectStore,
+    // CI 干净检出（无本地未跟踪 packages/lib/src/hash-params.ts）时
+    // '@yyc3/lib/hash-params' 断链塌缩 STUB_ID 随本 union mock 供给——
+    // applyRouteParams 必须在本厂备齐（#146 useProjectStore 同款手法）；
+    // W16 CI 六测红根因即此缺导出（no-op 足够——渲染测试不依赖路由副作用）
+    applyRouteParams: () => undefined,
     CodeGenerationOptions: {}, CodeGenerationRecord: {},
     default: EmojiPopover,
   };

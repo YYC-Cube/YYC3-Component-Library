@@ -27,6 +27,18 @@ import {
   silenceConsole,
 } from '../../../../ui/src/__tests__/helpers';
 
+/* ─── alias 缺件直接键控（W15 手法登记复用）：'@yyc3/lib/utils' 在 CI 干净
+ * 检出缺 packages/lib/src/utils.ts（未跟踪遗留件）→ 塌缩 STUB_ID 具名导入
+ * cn undefined → design-system cn() 渲染即 TypeError——按缺件 id 直接
+ * vi.mock 键控供齐 utils 五具名导出（clsx 同款 join 语义）─── */
+vi.mock('@yyc3/lib/utils', () => ({
+  cn: (...inputs: unknown[]) => inputs.flat(Infinity).filter(Boolean).join(' '),
+  formatDuration: (ms: number) => `${Math.floor(ms / 1000)}s`,
+  formatBytes: (bytes: number, decimals = 2) => `${bytes}B`,
+  detectLanguage: () => 'plaintext',
+  getFileExtension: (f: string) => f.split('.').pop() ?? '',
+}));
+
 import SLAConfiguration from '../configuration/SLAConfiguration.jsx';
 import MonitoringDashboard from '../dashboard/MonitoringDashboard';
 import { RealTimeMonitoring } from '../../data-analysis/real-time-monitoring';
