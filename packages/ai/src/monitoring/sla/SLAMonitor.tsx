@@ -398,12 +398,18 @@ const SLAMonitor: React.FC = () => {
     }
     
     // 生成模拟数据
+    /* T-bug-12 修复（2026-12-12 W11）：原实现循环内 const target + 循环外
+     * calculatePerformanceMetrics(data, target) —— target 出循环即失引，
+     * 本函数在 setMeasurementData 后必抛 ReferenceError。提升为循环外
+     * matchedTarget 捕获。 */
+    let matchedTarget: SLATarget | undefined;
     for (let i = points - 1; i >= 0; i--) {
       const timestamp = new Date(now.getTime() - i * 3600000); // 每小时一个点
-      
+
       // 找到对应的SLA目标
       const target = slaTargets.find(t => t.id === slaTargetId);
       if (!target) continue;
+      matchedTarget = target;
       
       let value = 0;
       let status = 'normal';
@@ -475,7 +481,7 @@ const SLAMonitor: React.FC = () => {
     setMeasurementData(data);
     
     // 计算性能指标
-    calculatePerformanceMetrics(data, target);
+    calculatePerformanceMetrics(data, matchedTarget);
   };
 
   // 更新度量数据（实时更新）
@@ -918,20 +924,23 @@ const SLAMonitor: React.FC = () => {
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
+                {/* T-bug-12 修复（2026-12-12 W11）：原 JSX 裸用 <LineChart>——
+                 * recharts 导入名为 RechartsLineChart（别名），裸标识符不在
+                 * 作用域内，概览图表区渲染即 ReferenceError。改用真名。 */}
+                <RechartsLineChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="day" />
                   <YAxis domain={[90, 100]} />
                   <RechartsTooltip formatter={(value) => [`${value}%`, '合规率']} />
-                  <Line 
-                    type="monotone" 
-                    dataKey="compliance" 
-                    stroke="#10b981" 
+                  <Line
+                    type="monotone"
+                    dataKey="compliance"
+                    stroke="#10b981"
                     strokeWidth={2}
                     dot={{ stroke: '#10b981', strokeWidth: 2, r: 4 }}
                     activeDot={{ r: 6 }}
                   />
-                </LineChart>
+                </RechartsLineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
@@ -1452,6 +1461,18 @@ const SLAMonitor: React.FC = () => {
     );
   }
 
+  /* T-bug-12 修复（2026-12-12 W11）：原 return 引用四个不存在的渲染函数
+   * （renderOverviewCards / renderCharts / renderServiceTable / renderSlaTargetDetails）
+   * 与不存在的 handleRefresh / setShowCreateModal——任何渲染尝试即 ReferenceError
+   * 硬崩溃。改接实际定义的 renderOverview / renderSlaTargetsList /
+   * renderViolationsList / renderSlaDetails，补 handleRefresh（重载选中目标
+   * 度量数据），创建目标改接既有 handleCreateSlaTarget。 */
+  const handleRefresh = () => {
+    if (selectedSlaTarget) {
+      loadMeasurementData(selectedSlaTarget.id, timeRange);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="container mx-auto px-4 py-8">
@@ -1462,29 +1483,30 @@ const SLAMonitor: React.FC = () => {
               <RefreshCw size={16} />
               刷新数据
             </Button>
-            <Button className="flex items-center gap-2" onClick={() => setShowCreateModal(true)}>
+            <Button className="flex items-center gap-2" onClick={handleCreateSlaTarget}>
               <Plus size={16} />
               创建目标
             </Button>
           </div>
         </div>
-        
-        {/* SLA 概览卡片 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {renderOverviewCards()}
-        </div>
-        
-        {/* 图表区域 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {renderCharts()}
-        </div>
-        
-        {/* 服务 SLA 状态表格 */}
-        {renderServiceTable()}
-        
+
+        {/* SLA 概览（摘要卡片 + 图表 + 服务状态表） */}
+        {renderOverview()}
+
+        {/* SLA 目标管理表 */}
+        {renderSlaTargetsList()}
+
+        {/* SLA 违反记录表 */}
+        {renderViolationsList()}
+
         {/* SLA 详情视图 */}
-        {selectedSlaTarget && renderSlaTargetDetails()}
+        {selectedSlaTarget && renderSlaDetails()}
       </div>
     </div>
   );
 }
+
+/* T-bug-12 修复补遗（2026-12-12 W11）：原文件无任何 export 语句——组件
+ * 对外不可导入（`import SLAMonitor from '.../SLAMonitor'` 得 undefined，
+ * 渲染即 "Element type is invalid" 硬崩溃）。补默认导出收口。 */
+export default SLAMonitor;

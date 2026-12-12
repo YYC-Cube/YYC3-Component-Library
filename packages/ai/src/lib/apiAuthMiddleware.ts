@@ -395,45 +395,51 @@ export function requirePermissions(requiredPermissions: string[]) {
       // 假设第一个参数是NextRequest
       const request = args[0];
       const auth = (request as any).auth;
-      
+
       // 检查认证状态
+      // T-bug-15 修复（2026-12-12 W11）：原调 createApiErrorResponse(选项对象)——
+      // 该助手签名为 (error: string | Error, status?: number)，选项对象被整体
+      // 当作 error 字符串序列化且 status 落默认 400，401/403 状态码坍缩。
+      // 改走 createApiResponse 结构化体 + 正确状态码。
       if (!auth || !auth.authenticated) {
-        return createApiErrorResponse({
-          status: 401,
-          error: '未授权',
-          message: '请提供有效的API密钥',
-        });
+        return createApiResponse(
+          { error: '未授权', message: '请提供有效的API密钥', statusCode: 401 },
+          { status: 401 }
+        );
       }
-      
+
       // 检查是否为管理员权限
       const isAdmin = auth.permissions && auth.permissions.includes('admin');
-      
+
       // 如果是管理员，跳过权限检查但记录操作
       if (isAdmin) {
         console.info(`管理员权限访问: 用户 ${auth.ownerId} 使用API密钥 ${auth.apiKeyId} 访问 ${request.nextUrl.pathname}`);
         return originalMethod.apply(this, args);
       }
-      
+
       // 检查权限
-      const hasAllPermissions = requiredPermissions.every(permission => 
+      const hasAllPermissions = requiredPermissions.every(permission =>
         auth.permissions && auth.permissions.includes(permission)
       );
-      
+
       if (!hasAllPermissions) {
         // 记录权限不足的详细信息
         console.warn(
           `权限不足: API密钥 ${auth.apiKeyId} (用户 ${auth.ownerId}) 尝试访问 ${request.nextUrl.pathname}`,
           { required: requiredPermissions, available: auth.permissions }
         );
-        return createApiErrorResponse({
-          status: 403,
-          error: '禁止访问',
-          message: 'API密钥缺少必要的权限',
-          details: {
-            required: requiredPermissions,
-            available: auth.permissions
-          }
-        });
+        return createApiResponse(
+          {
+            error: '禁止访问',
+            message: 'API密钥缺少必要的权限',
+            statusCode: 403,
+            details: {
+              required: requiredPermissions,
+              available: auth.permissions
+            }
+          },
+          { status: 403 }
+        );
       }
       
       // 权限检查通过，继续执行原始方法

@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Tabs
 import { Plus, Trash2, Edit, Save, X, Check, AlertTriangle, RefreshCw, Shield, Zap, Play, Pause, Code, Database, Server, Settings, BookOpen, Layers, Repeat } from 'lucide-react';
 import { faultRecoveryService, RecoveryAction, RecoveryPolicy, FailureType, RecoveryOperation } from '@/lib/monitoring/monitoring';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/';
+/* Tooltip 已由上方主桶 import 提供（T-bug-13 修复仅补 JSX 包裹，不重复声明） */
 import { TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -583,25 +584,32 @@ const FaultRecoveryConfiguration: React.FC = () => {
             <TableRow key={policy.id}>
               <TableCell className="font-medium">{policy.name}</TableCell>
               <TableCell>
+                {/* T-bug-13 修复（2026-12-12 W11）：TooltipTrigger 脱离 Tooltip
+                 * 上下文渲染即崩——补 Tooltip 包裹；TooltipContent 移出
+                 * Trigger 内部（Radix API 归位）。 */}
                 <TooltipProvider>
-                  <TooltipTrigger>
-                    <Badge variant="secondary">{failureTypeInfo.name}</Badge>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Badge variant="secondary">{failureTypeInfo.name}</Badge>
+                    </TooltipTrigger>
                     <TooltipContent>
                       <p>{failureTypeInfo.description}</p>
                     </TooltipContent>
-                  </TooltipTrigger>
+                  </Tooltip>
                 </TooltipProvider>
               </TableCell>
               <TableCell className="max-w-xs truncate">
                 <TooltipProvider>
-                  <TooltipTrigger>
-                    <span className="text-sm">
-                      {getMetricLabel(policy.failureDetectionRule.metric)} {getConditionLabel(policy.failureDetectionRule.condition)} {policy.failureDetectionRule.value} (持续{policy.failureDetectionRule.duration}秒)
-                    </span>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <span className="text-sm">
+                        {getMetricLabel(policy.failureDetectionRule.metric)} {getConditionLabel(policy.failureDetectionRule.condition)} {policy.failureDetectionRule.value} (持续{policy.failureDetectionRule.duration}秒)
+                      </span>
+                    </TooltipTrigger>
                     <TooltipContent>
                       <p>{policy.description}</p>
                     </TooltipContent>
-                  </TooltipTrigger>
+                  </Tooltip>
                 </TooltipProvider>
               </TableCell>
               <TableCell>
