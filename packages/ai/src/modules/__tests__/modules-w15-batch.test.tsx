@@ -89,12 +89,26 @@ vi.mock('../ui/button', async () => {
     loadAvailableModels: () => undefined,
     setSelectedModelId: () => undefined,
   });
+  // CI 干净检出（无本地未跟踪 packages/lib/src/project-store.ts）时，
+  // '@yyc3/lib/project-store' 断链塌缩 STUB_ID 随本 union mock 供给——
+  // useProjectStore 必须在本厂备齐（本地有遗留文件时被专属 mock 键控
+  // 优先接管，本厂导出无害冗余）；W15 CI 五测红根因即此缺导出
+  const useProjectStore = (selector?: (s: Record<string, unknown>) => unknown) => {
+    const state: Record<string, unknown> = {
+      currentProject: { id: 'p-w15', name: 'W15 项目', files: [] },
+      projects: [],
+      setCurrentProject: () => undefined,
+      addProject: () => undefined,
+    };
+    return selector ? selector(state) : state;
+  };
   return {
     ...btn, ...card, ...badge, ...tabs, ...input, ...progress, ...select, ...table, ...alert,
     BrandButton, BrandCard, BrandBadge,
     EmotionIcon: Icon, UploadIcon: Icon, VoiceIcon: Icon,
     ModelSelector: Div, CodeGenerationSettings: Div, CodePreview: Div, Avatar: Div,
     useModelCodeIntegration,
+    useProjectStore,
     CodeGenerationOptions: {}, CodeGenerationRecord: {},
     default: EmojiPopover,
   };
