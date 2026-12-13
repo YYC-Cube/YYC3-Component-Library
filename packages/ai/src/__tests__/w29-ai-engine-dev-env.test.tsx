@@ -33,6 +33,13 @@ import {
   silenceConsole,
 } from '../../../ui/src/__tests__/helpers';
 
+/* ── @yyc3/lib/utils 环境差分锚厂（CI 干净检出断链塌缩 STUB——cn 恒 not a function
+ *    #147-#153 七实证同因倒置面；本地被他会话遗留 packages/lib/src/utils.ts 遮蔽成
+ *    真函数）——单厂 clsx 式 cn 供给，双环境定版 ─── */
+vi.mock('@yyc3/lib/utils', () => ({
+  cn: (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' '),
+}));
+
 import { DevelopmentEnvironment } from '../ai-engine/development-environment';
 
 stubResizeObserver();
