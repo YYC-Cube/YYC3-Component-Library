@@ -9,7 +9,9 @@
  *   委派，仅承接缺失的入口聚合层，示例自身代码全真跑）。basic-usage 与
  *   user-multi-claude-interaction 无断链全真跑。
  * 手法：vi.useFakeTimers + advanceTimersByTimeAsync 边推进边await（示例内 1s~15s 真实
- *   等待全压缩）；ghost enum 全集（W28 决策执行集+合约枚举集）importActual spread 合成。
+ *   等待全压缩）；ghost enum 全集 union mock 已摘除——**W30 债清零**：types/index.ts
+ *   补 15 枚举真实现（T-bug-14 补装先例，成员值=本文件 mock 既定语义三轮绿验证锚定），
+ *   示例直入真枚举值逐位一致。
  * @author YanYuCloudCube Team <admin@0379.email>
  * @version v1.0.0
  * @created 2026-12-13
@@ -21,41 +23,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-/* ── ghost enum 全集（全仓无定义——W28 集 + W29 合约集 union 合成）─── */
-const ghost = vi.hoisted(() => ({
-  // W28 决策/执行集
-  DecisionStatus: { PENDING: 'pending', RESOLVED: 'resolved', ESCALATED: 'escalated' },
-  ImpactLevel: { MINIMAL: 'minimal', LOW: 'low', MODERATE: 'moderate', HIGH: 'high', CRITICAL: 'critical' },
-  RiskLevel: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high', CRITICAL: 'critical' },
-  ExecutionType: {
-    AUTOMATED_PAYMENT: 'automated_payment',
-    DIGITAL_SIGNATURE: 'digital_signature',
-    DOCUMENT_VERIFICATION: 'document_verification',
-    NOTIFICATION: 'notification',
-    API_CALL: 'api_call',
-    SMART_CONTRACT_UPDATE: 'smart_contract_update'
-  },
-  ExecutionStatus: { PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed', FAILED: 'failed' },
-  NotificationType: { DEADLINE_APPROACHING: 'deadline_approaching' },
-  Priority: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high', URGENT: 'urgent' },
-  // W29 合约集
-  ContractStatus: {
-    DRAFT: 'draft', PENDING_SIGNATURE: 'pending_signature', ACTIVE: 'active',
-    SUSPENDED: 'suspended', COMPLETED: 'completed', TERMINATED: 'terminated',
-  },
-  PartyRole: { PRIMARY: 'primary', SECONDARY: 'secondary', ARBITRATOR: 'arbitrator', OBSERVER: 'observer' },
-  ContractCategory: { SERVICE_AGREEMENT: 'service_agreement', JOINT_VENTURE: 'joint_venture', NDA: 'nda', SUPPLY_CHAIN: 'supply_chain' },
-  TermType: { DELIVERABLE: 'deliverable', PAYMENT: 'payment', TIMELINE: 'timeline', PENALTY: 'penalty' },
-  ConditionType: { DEADLINE: 'deadline', APPROVAL: 'approval', MILESTONE: 'milestone', THRESHOLD: 'threshold', AUTOMATED: 'automated' },
-  LogicalOperator: { AND: 'and', OR: 'or', NOT: 'not' },
-  DecisionType: { DEADLINE_EXTENSION: 'deadline_extension', CONTRACT_RENEWAL: 'contract_renewal', PENALTY: 'penalty' },
-  DecisionTrigger: { EXCEPTION: 'exception', MANUAL: 'manual', SCHEDULED: 'scheduled' },
-}));
-
-vi.mock('../types/index.js', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return { ...actual, ...ghost };
-});
+/* ── ghost enum 全集已摘除（W30 债清零：types/index.ts 补 15 枚举真实现——
+   W28 决策执行集 + W29 合约集 union mock 退役，真枚举直入值逐位一致）─── */
 
 /* uuid/crypto-js 断链 union 塌缩唯一 STUB_ID——单厂双形态供给（W26 三度实证 W29 复用） */
 const uuidState = vi.hoisted(() => ({ seq: 0 }));

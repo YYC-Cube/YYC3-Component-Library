@@ -493,7 +493,7 @@ export const YYC3ModuleConfigEditor: React.FC<YYC3ModuleConfigEditorProps> = ({
         </label>
         
         {/* 根据YYC³架构层显示不同的配置选项 */}
-        {(module.layer === YYC3ArchitectureLayer.YAN || module.layer === YYC3ArchitectureLayer.YU) && (
+        {(moduleDef.layer === YYC3ArchitectureLayer.YAN || moduleDef.layer === YYC3ArchitectureLayer.YU) && (
           <>
             <label>
               置信度阈值:
@@ -511,7 +511,7 @@ export const YYC3ModuleConfigEditor: React.FC<YYC3ModuleConfigEditorProps> = ({
           </>
         )}
         
-        {module.layer === YYC3ArchitectureLayer.CLOUD && (
+        {moduleDef.layer === YYC3ArchitectureLayer.CLOUD && (
           <>
             <label>
               API端点:

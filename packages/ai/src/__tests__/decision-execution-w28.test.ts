@@ -1,12 +1,11 @@
 /**
  * 批次③W28 波长——决策/执行引擎矿区（AIDecisionEngine 258S + ExecutionEngine 201S 双 0% 面深驱）
  *
- * **结构性断链登记**：四文件（AIDecisionEngine/ExecutionEngine/ContractManager/examples/basic-usage）
- * 以运行时值身份从 '../types/index.js' 导入 DecisionStatus/ImpactLevel/RiskLevel/ExecutionType/
- * ExecutionStatus/NotificationType/Priority——全仓无任何 enum 定义（types/index.ts 仅接口），
- * 虚拟桩供给下具名导入恒 undefined，调用即 TypeError 崩（与 W25 五件 ghost 同族根因、W23 先例）。
- * 本测单厂 union mock 供给幽灵枚举（importActual spread + 静态全量逐名列出定版，vi.hoisted 防 TDZ）
- * ——结构性债维持登记不源修（types/index.ts 为共享面，臆造枚举成员值即发明行为）。
+ * **结构性断链登记（W30 债清零更新）**：四文件（AIDecisionEngine/ExecutionEngine/ContractManager/
+ * examples/basic-usage）以运行时值身份从 '../types/index.js' 导入七枚举——全仓无任何 enum 定义
+ * （types/index.ts 仅接口），虚拟桩供给下具名导入恒 undefined（W28 原登记）。**W30 已源修**：
+ * types/index.ts 按 T-bug-14 补装先例补 15 枚举真实现（成员值=本文件 W28 ghost mock 既定语义
+ * 三轮绿验证锚定，非臆造）——union mock 摘除，本文件改接真枚举（值逐位一致，行为不变）。
  *
  * **真 bug 根修+锁**：ExecutionEngine.registerWebhookCallback(eventType, cb) 原实现丢弃 eventType
  * （Map<id, callback>）——任意类型事件触发全部回调，类型过滤语义失效。改存 {eventType, callback}
@@ -18,29 +17,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// 幽灵枚举供给（全仓无定义——运行时值身份导入恒 undefined）
-const ghost = vi.hoisted(() => ({
-  DecisionStatus: { PENDING: 'pending', RESOLVED: 'resolved', ESCALATED: 'escalated' },
-  ImpactLevel: { MINIMAL: 'minimal', LOW: 'low', MODERATE: 'moderate', HIGH: 'high', CRITICAL: 'critical' },
-  RiskLevel: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high', CRITICAL: 'critical' },
-  ExecutionType: {
-    AUTOMATED_PAYMENT: 'automated_payment',
-    DIGITAL_SIGNATURE: 'digital_signature',
-    DOCUMENT_VERIFICATION: 'document_verification',
-    NOTIFICATION: 'notification',
-    API_CALL: 'api_call',
-    SMART_CONTRACT_UPDATE: 'smart_contract_update'
-  },
-  ExecutionStatus: { PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed', FAILED: 'failed' },
-  NotificationType: { DEADLINE_APPROACHING: 'deadline_approaching' },
-  Priority: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high', URGENT: 'urgent' }
-}))
-
-vi.mock('../types/index.js', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>()
-  return { ...actual, ...ghost }
-})
-
 // uuid 未入依赖（bare import 虚拟桩塌缩 v4 undefined）——确定性假 uuid（vi.hoisted 防 TDZ）
 const uuidState = vi.hoisted(() => ({ seq: 0 }))
 vi.mock('uuid', () => ({
@@ -49,8 +25,8 @@ vi.mock('uuid', () => ({
 
 import { AIDecisionEngine } from '../ai/AIDecisionEngine'
 import { ExecutionEngine } from '../automation/ExecutionEngine'
-
-const { DecisionStatus, ImpactLevel, RiskLevel, ExecutionType, ExecutionStatus } = ghost
+// W30 债清零：ghost mock 摘除——真枚举直入（types/index.ts W30 源修）
+import { DecisionStatus, ImpactLevel, RiskLevel, ExecutionType, ExecutionStatus } from '../types/index.js'
 
 // ---------- 夹具 ----------
 

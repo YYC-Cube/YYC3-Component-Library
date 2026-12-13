@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useToast } from "../hooks/use-toast"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@yyc3/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@yyc3/ui/table"
@@ -148,6 +148,24 @@ export function DiagnosisBatch() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [activeTab, setActiveTab] = useState("all")
 
+  // W30 chronic flake 根修（T-bug-11 同族）：上传 interval（500ms×10 档）+ 嵌套
+  // setTimeout 链（2s→10s 状态迁移；重试 1s→5s）句柄全收编 ref 集 + unmount
+  // cleanup 清除——根修前滞留 timer 在测试收场/worker 销毁后仍触发 setState
+  // → ReferenceError: window is not defined（CI 全量并发实证 unhandled error
+  // exit 1；单跑绿=并发时序差分）。
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
+
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => {
+      timers.forEach((t) => {
+        clearTimeout(t)
+        clearInterval(t)
+      })
+      timers.clear()
+    }
+  }, [])
+
   // 获取选中的批量任务
   const getSelectedBatch = () => {
     if (!selectedBatchId) return null
@@ -170,7 +188,7 @@ export function DiagnosisBatch() {
   const handleCreateBatch = () => {
     if (!newBatchName.trim() || selectedFiles.length === 0) return
 
-    // 模拟上传进度
+    // 模拟上传进度（W30：interval/嵌套 setTimeout 句柄全收编 timersRef）
     setIsUploading(true)
     let progress = 0
     const interval = setInterval(() => {
@@ -178,6 +196,7 @@ export function DiagnosisBatch() {
       setUploadProgress(progress)
       if (progress >= 100) {
         clearInterval(interval)
+        timersRef.current.delete(interval)
 
         // 创建新的批量任务
         const newBatch = {
@@ -206,13 +225,13 @@ export function DiagnosisBatch() {
         })
 
         // 模拟任务状态变化
-        setTimeout(() => {
+        const processingTimer = setTimeout(() => {
           setBatchTasks((prev) =>
             prev.map((batch) => (batch.id === newBatch.id ? { ...batch, status: "processing" } : batch)),
           )
 
           // 模拟任务完成
-          setTimeout(() => {
+          const completedTimer = setTimeout(() => {
             setBatchTasks((prev) =>
               prev.map((batch) =>
                 batch.id === newBatch.id
@@ -228,9 +247,12 @@ export function DiagnosisBatch() {
               ),
             )
           }, 10000)
+          timersRef.current.add(completedTimer)
         }, 2000)
+        timersRef.current.add(processingTimer)
       }
     }, 500)
+    timersRef.current.add(interval)
   }
 
   // 处理批量任务删除
@@ -265,12 +287,12 @@ export function DiagnosisBatch() {
       description: "任务将很快开始处理",
     })
 
-    // 模拟任务状态变化
-    setTimeout(() => {
+    // 模拟任务状态变化（W30：嵌套 setTimeout 句柄收编 timersRef）
+    const retryProcessingTimer = setTimeout(() => {
       setBatchTasks((prev) => prev.map((batch) => (batch.id === batchId ? { ...batch, status: "processing" } : batch)))
 
       // 模拟任务完成
-      setTimeout(() => {
+      const retryCompletedTimer = setTimeout(() => {
         setBatchTasks((prev) =>
           prev.map((batch) =>
             batch.id === batchId
@@ -286,7 +308,9 @@ export function DiagnosisBatch() {
           ),
         )
       }, 5000)
+      timersRef.current.add(retryCompletedTimer)
     }, 1000)
+    timersRef.current.add(retryProcessingTimer)
   }
 
   // 渲染状态徽章

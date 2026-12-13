@@ -4,7 +4,7 @@
 // ============================================================
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@yyc3/ui"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@yyc3/ui"
 import { Button } from "@yyc3/ui"
@@ -62,22 +62,44 @@ export function ModelTrainingDashboard() {
   const [selectedModel, setSelectedModel] = useState("cnn")
   const [selectedDisease, setSelectedDisease] = useState("all")
 
+  // W30 chronic flake 根修（T-bug-11 同族）：训练 interval 句柄必存 + unmount cleanup
+  // 清除——根修前滞留 interval（100ms×100 档≈10s）在测试收场/worker 销毁后仍触发
+  // setTrainingProgress → ReferenceError: window is not defined（CI 全量并发实证
+  // unhandled error exit 1；单跑绿=并发时序差分）。
+  const trainingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (trainingIntervalRef.current) {
+        clearInterval(trainingIntervalRef.current)
+        trainingIntervalRef.current = null
+      }
+    }
+  }, [])
+
   // 模拟开始训练
   const startTraining = () => {
     setIsTraining(true)
     setTrainingProgress(0)
+
+    // 重入守卫：先清旧 interval 再起新链
+    if (trainingIntervalRef.current) {
+      clearInterval(trainingIntervalRef.current)
+    }
 
     // 模拟训练进度
     const interval = setInterval(() => {
       setTrainingProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval)
+          trainingIntervalRef.current = null
           setIsTraining(false)
           return 100
         }
         return prev + 1
       })
     }, 100)
+    trainingIntervalRef.current = interval
   }
 
   // 模拟暂停训练
