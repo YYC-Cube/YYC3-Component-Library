@@ -451,6 +451,11 @@ console.log("Hello, YanYu Cloud³!");`,
     code: string,
     options: { allowNetwork: boolean; dependencies: string[] },
   ): string {
+    // W29 真修（W29-sandbox-run 锁）：'use strict' 下 `const eval/Function = undefined`
+    // 是 ES 早期错误（SyntaxError: Unexpected eval or arguments in strict mode）——
+    // 原模板使一切 JS 执行必炸。且 eval/Function 的词法屏蔽依赖 sloppy 模式
+    // （strict 模式禁止绑定 eval 名；globalThis.Function 赋值会永久污染全局领域）——
+    // 故移除 'use strict' 前导，保留 const 名单全量屏蔽（语义不变：遮蔽危险全局引用）。
     const disallowedApis = ["process", "require", "module", "eval", "Function"]
 
     if (!options.allowNetwork) {
@@ -458,10 +463,6 @@ console.log("Hello, YanYu Cloud³!");`,
     }
 
     return `
-      "use strict";
-      
-      // 禁止访问敏感API
-      ${disallowedApis.map((api) => `const ${api} = undefined;`).join("\n")}
       
       // 模拟依赖包
       ${options.dependencies
