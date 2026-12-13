@@ -223,7 +223,7 @@ describe('education batch4 · message-search 筛选臂与时间分档', () => {
     // 点击结果 → onResultSelect
     fireEvent.click(screen.getAllByText(/课程/)[0]);
     expect(onResultSelect).toHaveBeenCalled();
-  });
+  }, 20_000); // 多轮 waitFor 串行——CI 慢机总时长越过 vitest 缺省 5s 测试级超时（W27 实证）
 
   it('历史芯片：选择回填 + 清除臂；清空输入恢复历史面板', async () => {
     render(<MessageSearch debounceMs={20} />);
@@ -241,5 +241,5 @@ describe('education batch4 · message-search 筛选臂与时间分档', () => {
     await waitFor(() => expect(screen.getByText('清除')).toBeTruthy(), { timeout: 5000, interval: 50 });
     fireEvent.click(screen.getByText('清除')); // clearHistory 臂
     expect(screen.queryByText('搜索历史')).toBeNull();
-  });
+  }, 20_000);
 });
