@@ -525,25 +525,32 @@ const MonitoringDashboard: React.FC = () => {
         // 这里应该从监控服务获取实时数据
         // const status = await monitoringIntegrationService.getStatus();
         // setSystemStatus(status.overall);
-        
+
         // const metrics = await monitoringIntegrationService.getSLAMetrics();
         // setSlaMetrics(metrics);
-        
+
         // const events = await monitoringIntegrationService.getRecentRecoveryEvents();
         // setRecoveryEvents(events);
-        
+
         // const activeAlerts = await monitoringIntegrationService.getActiveAlerts();
         // setAlerts(activeAlerts);
-        
-        // 每30秒刷新一次数据
-        const intervalId = setInterval(fetchMonitoringData, 30000);
-        return () => clearInterval(intervalId);
       } catch (error) {
         console.error('获取监控数据失败:', error);
       }
     };
 
     fetchMonitoringData();
+
+    // 每30秒刷新一次数据。
+    // W26 根修（真 bug 锁）：原实现把 setInterval 塞在 async fetchMonitoringData
+    // 内部并 `return () => clearInterval`——async 函数的返回值（清理函数）
+    // 被外层 useEffect 整体丢弃（effect 拿到的是 undefined），cleanup 永不生效；
+    // 且 fetchMonitoringData 以自身为 interval 回调，每 30s 触发一次就会再挂一个
+    // 新 interval（无界叠加泄漏：N 次刷新 = N+1 个并发 interval）。
+    // 修正：interval 挂 effect 体、清理函数从 effect 返回——卸载即净场，
+    // 且 30s 重复触发恒为单 interval。
+    const intervalId = setInterval(fetchMonitoringData, 30000);
+    return () => clearInterval(intervalId);
   }, []);
 
   return (
