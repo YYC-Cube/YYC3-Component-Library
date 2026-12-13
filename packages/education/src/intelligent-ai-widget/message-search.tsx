@@ -16,6 +16,8 @@ import messageStorage, { type StoredMessage, type MessageFilter } from './messag
 interface MessageSearchProps {
   onResultSelect?: (message: StoredMessage) => void;
   className?: string;
+  /** 搜索去抖延迟（ms）——默认 300；测试/嵌入方可注入小值（受控 timer 根修） */
+  debounceMs?: number;
 }
 
 interface TimeRangeOption {
@@ -65,7 +67,8 @@ const SearchHighlight: React.FC<SearchHighlightProps> = ({ text, highlight }) =>
 
 export const MessageSearch: React.FC<MessageSearchProps> = ({
   onResultSelect,
-  className = ''
+  className = '',
+  debounceMs = 300
 }) => {
   const [searchKeyword, setSearchKeyword] = React.useState('');
   const [searchResults, setSearchResults] = React.useState<StoredMessage[]>([]);
@@ -134,7 +137,7 @@ export const MessageSearch: React.FC<MessageSearchProps> = ({
     
     searchTimeoutRef.current = window.setTimeout(() => {
       handleSearch(value);
-    }, 300);
+    }, debounceMs);
   };
 
   const handleTimeRangeChange = (index: number) => {

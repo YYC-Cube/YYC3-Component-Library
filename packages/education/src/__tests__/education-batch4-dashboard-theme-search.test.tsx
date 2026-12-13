@@ -10,6 +10,10 @@
 //    formatMessageTime 四分档 / 历史选择·清除 / 长文截断臂
 // 结构性登记：getMetricStatus/Color 的 default 臂仅经 metric.status 三态渲染可达；
 // getProgressValue threshold===0 臂在 config 全非零阈值下不可达。
+// W27 根修（CI 专属时敏 flake·两轮同点复现）：搜索去抖臂 waitFor 超时——
+// MessageSearch 增 debounceMs 受控注入 prop（默认 300 向后兼容），本文件
+// 注入 debounceMs={20} 使去抖臂脱离 CI 慢机 300ms 真定时器竞争；waitFor
+// timeout 2000→5000 双保险（他域移交·CL W27 波长）。
 // ============================================================
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, renderHook, act, fireEvent, waitFor, within } from '@testing-library/react';
@@ -179,38 +183,38 @@ describe('education batch4 · message-search 筛选臂与时间分档', () => {
 
   it('搜索去抖（clearTimeout 臂）+ role 过滤臂 + 时间范围 startDate/endDate 臂 + 结果四分档渲染', async () => {
     const onResultSelect = vi.fn();
-    render(<MessageSearch onResultSelect={onResultSelect} />);
+    render(<MessageSearch onResultSelect={onResultSelect} debounceMs={20} />);
     const input = screen.getByPlaceholderText('搜索消息内容...') as HTMLInputElement;
 
     // 连续两次输入 → 第二次进入 clearTimeout 防抖重置臂
     fireEvent.change(input, { target: { value: '学习' } });
     fireEvent.change(input, { target: { value: '课程' } });
-    await waitFor(() => expect(searchMock).toHaveBeenCalled(), { timeout: 2000, interval: 50 }); // 300ms 防抖真定时器
+    await waitFor(() => expect(searchMock).toHaveBeenCalled(), { timeout: 5000, interval: 50 }); // 去抖受控 20ms（debounceMs 注入——W27 根修）
 
     // 打开筛选面板 → 选角色 '用户'（selectedRole!=='all' 过滤臂）→ 再搜索
     // 结果列表也有 '用户' 角色文案——点击须限定在筛选面板内（消息类型块）
     fireEvent.click(screen.getByText('筛选'));
     const roleBlock = screen.getByText('消息类型').closest('div') as HTMLElement;
     fireEvent.click(within(roleBlock).getByText('用户'));
-    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 5000, interval: 50 });
 
     // 时间范围：今天（startDate 臂）/ 昨天（startDate+endDate 双臂）——同样限定筛选面板
     const rangeBlock = screen.getByText('时间范围').closest('div') as HTMLElement;
     fireEvent.click(within(rangeBlock).getByText('今天'));
-    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(3), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(3), { timeout: 5000, interval: 50 });
     fireEvent.click(within(rangeBlock).getByText('昨天'));
-    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(4), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(searchMock.mock.calls.length).toBeGreaterThanOrEqual(4), { timeout: 5000, interval: 50 });
     // 过滤条件下的计数文案（用户+昨天 → 客户端过滤子集）
-    await waitFor(() => expect(screen.getByText(/找到 \d+ 条结果/)).toBeTruthy(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(screen.getByText(/找到 \d+ 条结果/)).toBeTruthy(), { timeout: 5000, interval: 50 });
 
     // 复位 全部角色 + 全部时间（闭包时序下组合窗口过滤为空 → 未找到相关消息空态臂）
     fireEvent.click(within(roleBlock).getByText('全部'));
     fireEvent.click(within(rangeBlock).getByText('全部时间'));
-    await waitFor(() => expect(screen.getByText('未找到相关消息')).toBeTruthy(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(screen.getByText('未找到相关消息')).toBeTruthy(), { timeout: 5000, interval: 50 });
 
     // 重新键入（此刻闭包已是 all/all-time）→ 四条结果全渲染（四分档时间文案）
     fireEvent.change(input, { target: { value: '课程笔记' } });
-    await waitFor(() => expect(screen.getByText('找到 4 条结果')).toBeTruthy(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(screen.getByText('找到 4 条结果')).toBeTruthy(), { timeout: 5000, interval: 50 });
     const body = document.body.textContent ?? '';
     expect(body).toContain('三天前'); // <7 天臂
     expect(body).toContain('昨天'); // ==1 天臂
@@ -219,23 +223,23 @@ describe('education batch4 · message-search 筛选臂与时间分档', () => {
     // 点击结果 → onResultSelect
     fireEvent.click(screen.getAllByText(/课程/)[0]);
     expect(onResultSelect).toHaveBeenCalled();
-  });
+  }, 20_000); // 多轮 waitFor 串行——CI 慢机总时长越过 vitest 缺省 5s 测试级超时（W27 实证）
 
   it('历史芯片：选择回填 + 清除臂；清空输入恢复历史面板', async () => {
-    render(<MessageSearch />);
+    render(<MessageSearch debounceMs={20} />);
     const input = screen.getByPlaceholderText('搜索消息内容...') as HTMLInputElement;
     fireEvent.focus(input); // 空关键词 → showHistory 真（无历史不渲染面板）
     fireEvent.change(input, { target: { value: '学习' } });
-    await waitFor(() => expect(searchMock).toHaveBeenCalled(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(searchMock).toHaveBeenCalled(), { timeout: 5000, interval: 50 });
 
     // 清空输入 → showHistory 臂 + 历史面板出现（历史含 '学习'）
     fireEvent.change(input, { target: { value: '' } });
-    await waitFor(() => expect(screen.getByText('搜索历史')).toBeTruthy(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(screen.getByText('搜索历史')).toBeTruthy(), { timeout: 5000, interval: 50 });
     fireEvent.click(screen.getByText('学习')); // handleHistorySelect 回填臂
     await waitFor(() => expect((screen.getByPlaceholderText('搜索消息内容...') as HTMLInputElement).value).toBe('学习'));
     fireEvent.change(input, { target: { value: '' } });
-    await waitFor(() => expect(screen.getByText('清除')).toBeTruthy(), { timeout: 2000, interval: 50 });
+    await waitFor(() => expect(screen.getByText('清除')).toBeTruthy(), { timeout: 5000, interval: 50 });
     fireEvent.click(screen.getByText('清除')); // clearHistory 臂
     expect(screen.queryByText('搜索历史')).toBeNull();
-  });
+  }, 20_000);
 });
