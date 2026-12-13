@@ -5,10 +5,11 @@
  *   配置编辑器三架构层分支）+ core/cube YYC3CubeManagerImpl 137S（模块注册卸载配置/
  *   工作流创建执行停止/集成三面/系统状态）+ multi-claude CollaborationRoom 117S
  *   （房间生命周期全链/邀请链接三拒臂/管理员转移/广播/关闭）+ core/ContractManager 118S
- *   （ghost enum 同族——W28 手法复用：types/index.js importActual spread+静态全量列出；
+ *   （ghost enum 同族——W28 手法 union mock 维持已摘除：**W30 债清零**，
+ *   types/index.ts 补 15 枚举真实现（T-bug-14 补装先例），真枚举直入；
  *   合约全生命周期 DRAFT→ACTIVE→COMPLETED/SUSPENDED/TERMINATED 三终态+审计链+导入导出）。
- * 结构债登记：ContractStatus/PartyRole/ContractCategory/TermType/ConditionType/LogicalOperator
- *   全仓无 enum 定义（types/index.ts 仅接口），值身份导入恒 undefined——维持登记不源修。
+ * 结构债登记（W30 更新）：ContractStatus/PartyRole/ContractCategory/TermType/ConditionType/
+ *   LogicalOperator 原全仓无 enum 定义（值身份导入恒 undefined）——W30 已源修清零。
  * @author YanYuCloudCube Team <admin@0379.email>
  * @version v1.0.0
  * @created 2026-12-13
@@ -22,38 +23,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, renderHook, act, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
-/* ── ghost enum 供给（全仓无定义——W28 手法复用：hoisted 常量+importActual spread）─── */
-const ghost = vi.hoisted(() => ({
-  ContractStatus: {
-    DRAFT: 'draft',
-    PENDING_SIGNATURE: 'pending_signature',
-    ACTIVE: 'active',
-    SUSPENDED: 'suspended',
-    COMPLETED: 'completed',
-    TERMINATED: 'terminated',
-  },
-  PartyRole: { PRIMARY: 'primary', SECONDARY: 'secondary', ARBITRATOR: 'arbitrator', OBSERVER: 'observer' },
-  ContractCategory: {
-    SERVICE_AGREEMENT: 'service_agreement',
-    JOINT_VENTURE: 'joint_venture',
-    NDA: 'nda',
-    SUPPLY_CHAIN: 'supply_chain',
-  },
-  TermType: { DELIVERABLE: 'deliverable', PAYMENT: 'payment', TIMELINE: 'timeline', PENALTY: 'penalty' },
-  ConditionType: {
-    DEADLINE: 'deadline',
-    APPROVAL: 'approval',
-    MILESTONE: 'milestone',
-    THRESHOLD: 'threshold',
-    AUTOMATED: 'automated',
-  },
-  LogicalOperator: { AND: 'and', OR: 'or', NOT: 'not' },
-}));
-
-vi.mock('../types/index.js', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return { ...actual, ...ghost };
-});
+/* ── ghost enum 供给已摘除（W30 债清零：types/index.ts 补 15 枚举真实现——
+   成员值=本块 W28/W29 mock 既定语义三轮绿验证锚定，真枚举直入值逐位一致）─── */
 
 /* uuid / crypto-js 均未入 ai 包依赖（虚拟桩塌缩）——union 塌缩唯一 STUB_ID：两 specifier
  * 多键 vi.mock 互覆后单厂赢（W26 三度实证）——合并单厂双形态供给（v4 具名 + default CryptoJS），
@@ -75,7 +46,8 @@ import { CollaborationRoom } from '../multi-claude/CollaborationRoom';
 import type { RoomMember } from '../multi-claude/CollaborationRoom';
 import { ContractManager } from '../core/ContractManager';
 
-const { ContractStatus, PartyRole, ContractCategory, TermType, ConditionType, LogicalOperator } = ghost;
+// W30 债清零：ghost mock 摘除——真枚举直入（types/index.ts W30 源修）
+import { ContractStatus, PartyRole, ContractCategory, TermType, ConditionType, LogicalOperator } from '../types/index.js';
 
 // ---------- 夹具 ----------
 
@@ -321,7 +293,7 @@ describe('w29 module-system useYYC3ModuleSystem + 动态组件', () => {
     expect(onLoad).not.toHaveBeenCalled();
   });
 
-  it('YYC3ModuleConfigEditor：名称/层徽章/启用开关回调/未知模块未找到。结构死臂登记：源码 layer 分支引用未绑定标识符 `module`（应为 moduleDef——笔误级）——vitest 运行时解析为 CJS shim 对象恒无 layer 值 → 置信度滑杆（YAN/YU）与 CLOUD 端点输入两臂运行时不可达', () => {
+  it('YYC3ModuleConfigEditor：名称/层徽章/启用开关回调/未知模块未找向 + 置信度滑杆臂（W30 笔误源修活臂反转：原源码 layer 分支引用未绑定标识符 `module`（应为 moduleDef）——vitest 运行时解析为 CJS shim 对象恒无 layer 值两臂死；W30 根修 `module.layer`→`moduleDef.layer`，本臂锁由死臂锁反转为活臂锁）', () => {
     silence();
     const onConfigChange = vi.fn();
     const { container } = render(
@@ -339,8 +311,11 @@ describe('w29 module-system useYYC3ModuleSystem + 动态组件', () => {
     fireEvent.click(checkbox);
     expect(onConfigChange).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
 
-    // 死臂锁：滑杆与 CLOUD 端点输入恒不渲染
-    expect(container.querySelector('input[type="range"]')).toBeNull();
+    // W30 活臂锁：yan 层 → 置信度滑杆渲染 + 调节回调落盘；CLOUD 端点输入仅 cloud 层
+    const range = container.querySelector('input[type="range"]') as HTMLInputElement;
+    expect(range).toBeTruthy();
+    fireEvent.change(range, { target: { value: '0.9' } });
+    expect(onConfigChange).toHaveBeenCalledWith(expect.objectContaining({ confidenceThreshold: 0.9 }));
     expect(container.querySelector('input[type="text"]')).toBeNull();
   });
 });

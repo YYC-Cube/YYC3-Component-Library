@@ -12,9 +12,14 @@
 //    即深覆盖，CJS interop default 直取）
 //  · data-testid 页签触发（MonitoringDashboard 四页签自带 testid——
 //    零文本歧义定位，Radix Tabs mouseDown+click 双事件驱动）
+// W30 chronic flake 根治（RealTimeMonitoring/APIMonitorDashboard）：
+//  数据落库断言由固定 settle(80) 改 waitFor（timeout 8000）——CI 慢机
+//  fetch→setState→渲染链超 80ms 即 flake 的根因拔除；settle 仅保留于
+//  交互后无断言的过渡位。遗留件 mock 键对齐维持（@yyc3/lib/utils
+//  五具名导出——CI 干净检出缺未跟踪 utils.ts 的环境差分对齐）。
 // ============================================================
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, fireEvent, act } from '@testing-library/react';
+import { render, fireEvent, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -137,10 +142,10 @@ describe('monitoring 散点臂（W16）', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { container } = render(<APIMonitorDashboard />);
-    await settle(80);
+    // W30 根修：数据落库断言 waitFor 化（CI 慢机 fetch 链 >80ms 不再 flake）
+    await waitFor(() => expect(container.textContent).toContain('1活跃警报'), { timeout: 8000, interval: 50 });
     // isLoading 落定 + 数据渲染（summary 域直显；告警详情在「警报中心」页签）
     expect(fetchMock).toHaveBeenCalledWith('/api/monitor');
-    expect(container.textContent).toContain('1活跃警报');
     const alertsTab = Array.from(container.querySelectorAll('[role="tab"], button')).find((el) =>
       (el.textContent ?? '').includes('警报中心'),
     );
