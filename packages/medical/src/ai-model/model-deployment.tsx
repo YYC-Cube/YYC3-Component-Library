@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@yyc3/ui/card"
 import { Button } from "@yyc3/ui/button"
 import { Badge } from "@yyc3/ui/badge"
@@ -48,6 +48,18 @@ const deploymentHistory = [
 ]
 
 export function ModelDeployment({ model, onClose }: ModelDeploymentProps) {
+  // T-bug-11 同族根修（批次③W32 · 2026-12-16，第五/六例）：deployModel 的
+  // setInterval 仅在 progress>=100 自清——组件中途 unmount（测试收尾/切页）即
+  // 滞留 timer 越界 setState，CI worker jsdom 拆除后触发 "window is not defined"
+  // Uncaught Exception 崩进程（medical-batch5-ai-model CI 两跑 2 errors 实锤）。
+  // 改句柄 ref + unmount cleanup 兜底收链（W30 model-training-dashboard 第三例同式）。
+  const deployTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  useEffect(
+    () => () => {
+      if (deployTimerRef.current) clearInterval(deployTimerRef.current)
+    },
+    [],
+  )
   const { toast } = useToast()
   const [deployingTo, setDeployingTo] = useState<string | null>(null)
   const [deployProgress, setDeployProgress] = useState(0)
@@ -89,12 +101,15 @@ export function ModelDeployment({ model, onClose }: ModelDeploymentProps) {
   const deployModel = (environmentId: string) => {
     setDeployingTo(environmentId)
     setDeployProgress(0)
+    // 重入守卫：清旧句柄防双 interval 叠加
+    if (deployTimerRef.current) clearInterval(deployTimerRef.current)
 
     // 模拟部署进度
     const interval = setInterval(() => {
       setDeployProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval)
+          deployTimerRef.current = null
 
           // 更新环境版本
           setEnvironments(
@@ -131,6 +146,7 @@ export function ModelDeployment({ model, onClose }: ModelDeploymentProps) {
         return prev + 10
       })
     }, 300)
+    deployTimerRef.current = interval
 
     return () => clearInterval(interval)
   }
