@@ -509,14 +509,31 @@ describe('multi-claude ClaudeCoordinator', () => {
     expect(coord.getTaskStatus(result.taskId)).toBeUndefined()
   })
 
-  it('assignTask 专家路由：category 命中能力面', async () => {
+  it('assignTask 专家路由：category 命中能力面（单实例臂——W34 CI 时序脆弱根修）', async () => {
+    // 根修登记（W34）：原双会话写法依赖 getActiveSessions() lastActive 排序的
+    // 同毫秒平局稳定序——expert 先注册恒胜出。慢机（CI）双注册跨毫秒界时
+    // generalist（lastActive 更新）排前，load_balancing 规则（插入序先位、
+    // condition sessions.length>1）恒先命中 → 任务落 generalist → 断言翻车。
+    // 语义上 specialist_routing 与 load_balancing 在 >1 会话时结构性互斥
+    // （本文件下两用例已锁 load_balancing 恒先），故专家路由语义唯一确定面
+    // =单会话（load_balancing condition false → specialist_routing 直达）。
     const specialist = coord.registerClaude('expert', ClaudeRole.SPECIALIST, ['rust_audit'])
-    coord.registerClaude('generalist', ClaudeRole.ASSISTANT, ['chat'])
     const result = await coord.assignTask(taskData({ category: 'rust_audit' }))
     expect(result.status).toBe('assigned')
     expect(result.sessionId).toBe(specialist)
     expect(result.claudeName).toBe('expert')
     expect(coord.getTaskStatus(result.taskId)!.assignedTo).toBe(specialist)
+  })
+
+  it('assignTask 双会话 category 命中：load_balancing 恒先命中不受 lastActive 时序影响（W34 时序差分锁）', async () => {
+    // 双会话无论注册时序/毫秒界如何，load_balancing（sessions.length>1）恒先
+    // 命中——specialist_routing 结构性让位（与下用例 consensus 死臂同族登记）。
+    // 本锁断言分配恒成功且落在已注册两会话之一（规则族确定，实例序不定）。
+    coord.registerClaude('expert-tie', ClaudeRole.SPECIALIST, ['rust_audit'])
+    coord.registerClaude('generalist-tie', ClaudeRole.ASSISTANT, ['chat'])
+    const result = await coord.assignTask(taskData({ category: 'rust_audit' }))
+    expect(result.status).toBe('assigned')
+    expect(['expert-tie', 'generalist-tie']).toContain(result.claudeName)
   })
 
   it('assignTask 负载均衡：多实例时任务最少的实例胜出（load_balancing 规则先于 specialist）', async () => {
