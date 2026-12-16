@@ -7,12 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/
 import { Badge } from "./ui/badge";
 import { Switch } from "./ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { 
+import {
   Bell, BellOff, Check, X, Trash2, Settings, Filter,
   AlertCircle, Info, CheckCircle, XCircle, Zap, Crown,
   Mail, MessageSquare, Calendar, TrendingUp, Shield,
   Users, Gift, Star, Clock, Archive, RefreshCw, Search,
-  Eye, EyeOff, Volume2, VolumeX, Smartphone, Monitor
+  Eye, EyeOff, Volume2, VolumeX, Smartphone, Monitor,
+  // 根修（批次③W32 · 2026-12-16）：偏好页「Export Notification History」钮使用
+  // Download 图标却从未导入——Radix Tabs 非 active 内容仍挂载（hidden 不卸载），
+  // JSX 引用未定义标识符 → ReferenceError 首渲染即崩整页。补导入，行为零变化。
+  Download
 } from "lucide-react";
 import { useDarkMode } from "./DarkModeProvider";
 import { useLanguage } from "./LanguageProvider";
