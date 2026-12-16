@@ -97,6 +97,15 @@ vi.mock('@yyc3/lib/ai/predictive-maintenance', () => {
     PredictiveMaintenanceService: {
       getInstance: () => instance,
     },
+    // 厂赢多形态（W26 断链同塌缩实证）：CI 干净检出下 '@yyc3/lib/utils' 同塌缩
+    // 本 mock（packages/lib/src/utils 为本地未跟踪遗留件——本地可解析不塌缩，
+    // CI 环境差分首跑 9 KB 红实锤），design-system EnhancedCard/animation 经塌缩
+    // id 取 cn——exports 全量列出
+    cn: (...args: unknown[]) =>
+      args
+        .flat(Infinity)
+        .filter((a) => typeof a === 'string' && a)
+        .join(' '),
   };
 });
 
