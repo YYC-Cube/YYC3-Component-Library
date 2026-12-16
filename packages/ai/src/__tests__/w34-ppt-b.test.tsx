@@ -16,7 +16,8 @@
  *   ⑥语音编辑链：'预览模式'→on（L201）/'编辑模式'→off（L203）+越界双臂
  *   （'下一张' 末张 no-op/'上一张' 首张 no-op——L193/197 false 侧）。
  *   ⑦onstart/onend 全链：recognition.start()→isListening Mic 红标显（L208）+
- *   onend→红标退（L209）。
+ *   onend→红标退（L209）——W35 onend 接线源修后翻转锁定（单向门缺陷态→
+ *   全链双向新语义，见 isListening 全链双向用例注记）。
  *   手法库复用：next/navigation 稳定单例（W25）、SpeechRecognition 类桩全链
  *   （W32/W33）、pointer 三件套+pointerId 扩展（W33 基础上加双指）、fake timers
  *   advanceTimersByTimeAsync。
@@ -263,24 +264,22 @@ describe('PPTGeneratorPage B 面', () => {
     expect(screen.getByText('5 / 5')).toBeInTheDocument();
   });
 
-  it('isListening 单向门（W30 适配衍生登记）：onListening 落 onError 位——error 事件驱红标显+onend 未接线恒不熄', async () => {
+  it('isListening 全链双向（W35 onend 接线源修——W34 单向门登记翻转）：start→红标显+onend→红标熄', async () => {
+    // W35 源修登记：W30 适配曾把页面第二参 onListening 落 util onError 位
+    // （红标仅 error 事件显）、第三参 onStopped 落 lang 位被 typeof 守卫静默
+    // 丢弃（isListening 恒不熄——W34 单向门锁定该缺陷态）。W35 参数位语义
+    // 回归：onListening→onstart 位、onStopped→onend 位。本锁翻转为新语义：
+    // start 即红标显（mount 链 recognition.start()→onstart），onend 直调红标熄。
     const recs = await mountGenerated();
-    // initSpeechRecognition(onResult, onError, lang, ...) 签名 vs 页面
-    // (onResult, onListening, onStopped) 调用形——W30 根修适配决策：第二参落
-    // onError（error 事件触发 setIsListening(true)），第三参非 string 降级 lang。
-    // 派 error 事件 → Mic 红标显
     const rec = recs[recs.length - 1];
     expect(rec.started).toBeGreaterThanOrEqual(1);
-    await act(async () => {
-      rec.onerror?.({ error: 'no-speech' });
-    });
+    // start→onstart→setIsListening(true)——红标已显（mount 链即达）
     expect(micBadge()).not.toBeNull();
-    // 单向门：onend 未接线（recognition.onstart/onend 从未被 util 赋值）——
-    // stub onend 直调不影响 isListening（恒 true 直至卸载）
+    // onend 接线：直调 → setIsListening(false) ——红标熄
     await act(async () => {
       rec.onend?.();
     });
-    expect(micBadge()).not.toBeNull();
+    expect(micBadge()).toBeNull();
   });
 
   it('loading.tsx 骨架面（null 渲染不炸——1 stmt+1 fn 首采）', () => {

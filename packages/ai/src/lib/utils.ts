@@ -15,17 +15,28 @@ export function cn(...inputs: ClassValue[]) {
 /* ─── 语音工具族（Web Speech API 受控封装；环境不支持时返回 null 降级）─── */
 export interface InitSpeechRecognitionOptions {
   onResult: (transcript: string) => void;
-  onError?: (error: unknown) => void;
+  /** 开始聆听（Web Speech onstart 位） */
+  onListening?: () => void;
+  /** 聆听结束（Web Speech onend 位） */
+  onStopped?: () => void;
   lang?: string;
   continuous?: boolean;
   interimResults?: boolean;
 }
 
 export const voiceUtils = {
-  /** 创建 SpeechRecognition 实例；不支持的环境（如 jsdom/旧浏览器）返回 null */
+  /**
+   * 创建 SpeechRecognition 实例；不支持的环境（如 jsdom/旧浏览器）返回 null。
+   * W35 onend 接线源修（W34 单向门登记翻转）：第二/三参语义回归页面调用形
+   * (onResult, onListening, onStopped)——W30 适配曾把 onListening 落 onError
+   * 位（红标仅 error 事件显）、onStopped 落 lang 位被 typeof 守卫静默丢弃
+   * （isListening 恒不熄）。现正接 onstart/onend：start→红标显，end（含
+   * error 后的收束）→红标熄。lang 仅接受 string（防 legacy 传参污染）。
+   */
   initSpeechRecognition(
     onResult: (transcript: string) => void,
-    onError?: (error: unknown) => void,
+    onListening?: () => void,
+    onStopped?: () => void,
     lang = "zh-CN",
     continuous = false,
     interimResults = true,
@@ -37,7 +48,8 @@ export const voiceUtils = {
           continuous: boolean;
           interimResults: boolean;
           onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-          onerror: ((event: unknown) => void) | null;
+          onstart: (() => void) | null;
+          onend: (() => void) | null;
           start: () => void;
           stop: () => void;
         })
@@ -45,8 +57,8 @@ export const voiceUtils = {
     if (!Ctor) return null;
 
     const recognition = new Ctor();
-    // 页面历史调用形如 (onResult, onListening, onStopped)——第三参可能非
-    // string，仅接受 string 型 lang，其余回落默认（防 legacy 传参污染）
+    // 第三参曾为 lang 位（W30 适配期）：仅接受 string 型 lang，其余回落默认
+    // （防 legacy 传参污染——函数型第三参现为 onStopped，lang 兜底保持）
     recognition.lang = typeof lang === "string" ? lang : "zh-CN";
     recognition.continuous = continuous;
     recognition.interimResults = interimResults;
@@ -54,7 +66,8 @@ export const voiceUtils = {
       const last = event.results[event.results.length - 1];
       if (last?.[0]) onResult(last[0].transcript);
     };
-    recognition.onerror = (event) => onError?.(event);
+    recognition.onstart = () => onListening?.();
+    recognition.onend = () => onStopped?.();
     return {
       start: () => recognition.start(),
       stop: () => recognition.stop(),

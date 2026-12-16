@@ -109,10 +109,10 @@ class AdvancedEmotionalSoundSystem {
     setTimeout(() => this.playEmotionalSound("happy", 0.3), 300)
   }
 
-  // 播放进入音效
-  async playEnterSound() {
-    await this.playEmotionalSound("focused", 0.5)
-  }
+  // W35 源清登记：playEnterSound 已删除（2026-12-17）——模块内零调用方
+  // （组件仅走 playWelcomeSound/playEmotionalSound 直调），类模块私有不可
+  // 外达，按 W33/W34 design DropIndicator 死代码先例删除。历史登记见
+  // w34-pages-b.test.tsx 头注。
 }
 
 // 情感识别与分析系统
@@ -130,13 +130,10 @@ class EmotionDetector {
     }
   }
 
-  detectFromTime(): EmotionState {
-    const hour = new Date().getHours()
-    if (hour >= 6 && hour < 12) return "focused" // 晨间专注
-    if (hour >= 12 && hour < 18) return "creative" // 午后创意
-    if (hour >= 18 && hour < 22) return "calm" // 晚间放松
-    return "calm" // 深夜平静
-  }
+  // W35 源清登记：detectFromTime 已删除（2026-12-17）——模块内零调用方
+  // （EmotionDetector 仅 detectFromInteraction 被 handleInteraction 消费），
+  // 类模块私有不可外达，按 W33/W34 design DropIndicator 死代码先例删除。
+  // 历史登记见 w34-pages-b.test.tsx 头注。
 }
 
 // 拟人化表情包选择器
