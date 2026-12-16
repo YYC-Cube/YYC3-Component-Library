@@ -224,8 +224,13 @@ export class ClaudeCoordinator {
    * 按负载均衡选择Claude
    */
   private selectByLoadBalancing(sessions: ClaudeSession[]): ClaudeSession | null {
-    // 按当前任务数量排序，选择任务最少的
-    const sortedSessions = sessions.sort((a, b) =>
+    // 按当前任务数量排序，选择任务最少的。
+    // W35 非变异改造（input-mutation 根修）：原 sessions.sort() 原地变异
+    // 入参数组——findBestClaudeForTask 的 activeSessions 被 collaborationRules
+    // 循环复用，load_balancing 规则先行排序后，后续规则的 sessions[0]/
+    // specialists[0] 首元素语义随排序漂移（规则求值序耦合）。toSorted 语义
+    // 等价实现（tsconfig lib=ES2022 无 toSorted 类型，展开拷贝同语义）。
+    const sortedSessions = [...sessions].sort((a, b) =>
       a.currentTasks.length - b.currentTasks.length
     );
 
@@ -305,7 +310,10 @@ export class ClaudeCoordinator {
     if (status) {
       tasks = tasks.filter(t => t.status === status);
     }
-    return tasks.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    // W35 非变异改造（读 API 不得改内态）：原 tasks.sort() 在无 status 过滤
+    // 时 tasks === this.taskQueue，原地排序重排内部队列（读操作产生写副作用
+    // ——提交序语义被 createdAt 序覆写）。展开拷贝排序，内部队列序保持。
+    return [...tasks].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   /**

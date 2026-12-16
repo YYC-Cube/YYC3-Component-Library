@@ -16,8 +16,9 @@
  *   ②enhanced-emotional-system：suspended AudioContext→resume 臂（L46-47）+
  *   createOscillator 中途 throw→catch「Sound generation failed」（L88-89）+
  *   detectedEmotion===emotion skip 臂（L357 true 侧）。
- *   死臂登记（维持）：detectFromTime 全函数（模块内无调用方）/playEnterSound
- *   （同）/quick_click+multiple_clicks 臂（组件仅派 hover/click 且 duration=
+ *   死臂登记（W35 翻转）：detectFromTime 全函数/playEnterSound——W35 已按
+ *   DropIndicator 死代码先例源清删除（模块内零调用方实证，源内留删除登记
+ *   注记）/quick_click+multiple_clicks 臂（组件仅派 hover/click 且 duration=
  *   Date.now() 恒>3000）/persona humor+encourage（setPersona 零调用恒 warm）/
  *   configs/themes/texts/animations 四 default 兜底（枚举恒全采）/L274+L354
  *   ref 守卫（mount effect 先于一切 feedback 路径）。
