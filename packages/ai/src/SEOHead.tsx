@@ -25,8 +25,12 @@ interface SEOHeadProps {
 export function SEOHead({
   title,
   description,
-  keywords,
-  canonicalUrl,
+  // 根修（批次③W32 · 2026-12-16）：keywords/canonicalUrl 声明必填却无缺省——
+  // NotificationsPage 等页以 <SEOHead title description /> 短式调用即
+  // keywords.join → TypeError 崩页（useEffect 内抛错）。补空缺省向后兼容：
+  // 全量传参调用面行为不变，短式调用面从崩页降级为空 keywords/相对根 canonical。
+  keywords = [],
+  canonicalUrl = '',
   ogImage = '/images/og/delibix-default.jpg',
   schemaType = 'WebPage',
   serviceName,
