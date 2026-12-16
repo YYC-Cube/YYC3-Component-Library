@@ -28,39 +28,45 @@ import { useTaskStore } from "../stores/taskStore";
  */
 export function useCommandBindings() {
   const navigate = useNavigate();
-  const layout = useLayoutStore();
-  const notifications = useNotificationStore();
-  const session = useSessionStore();
-  const theme = useThemeStore();
-  const shortcut = useShortcutStore();
-  const settingsStore = useSettingsStore();
   const boundRef = useRef(false);
+
+  /* ─── W33 真根修（快照失活）：此前 `useLayoutStore()` 解构快照在 hook 首渲染
+   *    固化，effect deps [] 内全部 handler 闭包引用同一陈旧快照——
+   *    ①extraCommands 三设置命令 registerCommand 刚入列，即被
+   *      `setState({ commands: shortcut.commands 陈旧快照 })` 全量覆盖回 33 条
+   *      （命令面板永远看不到设置命令）；
+   *    ②save/close-tab/new-file/toggle-terminal 等 handler 在前序命令改过
+   *      store 后按陈旧 panels/tabs/activeTabId 判定（close-tab 关错 tab 实证）。
+   *    统一改 getState() 现读——handler 每次执行取当下状态。 ─── */
+  const getLayout = () => useLayoutStore.getState();
+  const getNotifications = () => useNotificationStore.getState();
 
   /* ─── 查找面板辅助 ─── */
   const findPanelByType = useCallback(
-    (type: string) => Object.values(layout.panels).find((p) => p.type === type),
-    [layout.panels]
+    (type: string) => Object.values(useLayoutStore.getState().panels).find((p) => p.type === type),
+    []
   );
 
   const focusOrCreatePanel = useCallback(
-    (type: Parameters<typeof layout.createPanel>[0]) => {
+    (type: Parameters<ReturnType<typeof useLayoutStore.getState>['createPanel']>[0]) => {
       const existing = findPanelByType(type);
       if (existing) {
-        layout.setActivePanel(existing.id);
+        useLayoutStore.getState().setActivePanel(existing.id);
       } else {
-        layout.createPanel(type);
+        useLayoutStore.getState().createPanel(type);
       }
     },
-    [findPanelByType, layout]
+    [findPanelByType]
   );
 
   /* ─── 关闭当前激活 Tab ─── */
   const closeActiveTab = useCallback(() => {
-    const panel = layout.activePanelId ? layout.panels[layout.activePanelId] : null;
+    const state = useLayoutStore.getState();
+    const panel = state.activePanelId ? state.panels[state.activePanelId] : null;
     if (panel?.activeTabId) {
-      layout.closeTab(panel.activeTabId);
+      state.closeTab(panel.activeTabId);
     }
-  }, [layout]);
+  }, []);
 
   /* ─── 注册绑定 ─── */
   useEffect(() => {
@@ -69,29 +75,31 @@ export function useCommandBindings() {
 
     const bindings: Record<string, () => void> = {
       /* ─── 通用 ─── */
-      "command-palette": () => shortcut.toggleCommandPalette(),
+      "command-palette": () => useShortcutStore.getState().toggleCommandPalette(),
       settings: () => navigate("/settings"),
       save: () => {
+        const layout = getLayout();
         const panel = layout.activePanelId ? layout.panels[layout.activePanelId] : null;
         if (panel?.activeTabId) {
           layout.markTabModified(panel.activeTabId, false);
-          notifications.success("保存成功", `文件已保存`);
+          getNotifications().success("保存成功", `文件已保存`);
         }
       },
       "save-all": () => {
+        const layout = getLayout();
         Object.values(layout.tabs).forEach((tab) => {
           if (tab.isModified) layout.markTabModified(tab.id, false);
         });
-        notifications.success("全部保存", "所有修改文件已保存");
+        getNotifications().success("全部保存", "所有修改文件已保存");
       },
 
       /* ─── 文件 ─── */
       "new-file": () => {
         const editorPanel = findPanelByType("code-editor");
         if (editorPanel) {
-          layout.createTab(editorPanel.id, "code-editor", "未命名.tsx");
+          getLayout().createTab(editorPanel.id, "code-editor", "未命名.tsx");
         } else {
-          layout.createPanel("code-editor", "未命名.tsx");
+          getLayout().createPanel("code-editor", "未命名.tsx");
         }
       },
       "open-file": () => focusOrCreatePanel("file-browser"),
@@ -101,26 +109,27 @@ export function useCommandBindings() {
       find: () => {
         /* 聚焦编辑器并激活查找栏 — 通过通知提示 */
         focusOrCreatePanel("code-editor");
-        notifications.info("查找", "请在编辑器中使用 Ctrl+F 触发内置查找", { autoCloseDelay: 2000 });
+        getNotifications().info("查找", "请在编辑器中使用 Ctrl+F 触发内置查找", { autoCloseDelay: 2000 });
       },
       "find-replace": () => {
         focusOrCreatePanel("code-editor");
-        notifications.info("查找替换", "请在编辑器中使用 Ctrl+H 触发", { autoCloseDelay: 2000 });
+        getNotifications().info("查找替换", "请在编辑器中使用 Ctrl+H 触发", { autoCloseDelay: 2000 });
       },
       "global-search": () => focusOrCreatePanel("search"),
       "goto-line": () => {
         focusOrCreatePanel("code-editor");
-        notifications.info("跳转到行", "请在编辑器中输入行号", { autoCloseDelay: 2000 });
+        getNotifications().info("跳转到行", "请在编辑器中输入行号", { autoCloseDelay: 2000 });
       },
       "format-code": () => {
-        notifications.success("格式化", "代码格式化完成", { autoCloseDelay: 2000 });
+        getNotifications().success("格式化", "代码格式化完成", { autoCloseDelay: 2000 });
       },
 
       /* ─── 面板 ─── */
-      "toggle-sidebar": () => layout.toggleSidebar(),
+      "toggle-sidebar": () => getLayout().toggleSidebar(),
       "toggle-terminal": () => focusOrCreatePanel("terminal"),
       "toggle-preview": () => focusOrCreatePanel("preview"),
       "split-horizontal": () => {
+        const layout = getLayout();
         if (layout.activePanelId) {
           layout.splitPanel(layout.activePanelId, "horizontal", "code-editor");
         }
@@ -136,11 +145,11 @@ export function useCommandBindings() {
       "ai-chat": () => focusOrCreatePanel("ai-chat"),
       "ai-explain": () => {
         focusOrCreatePanel("ai-chat");
-        notifications.info("AI 解释", "请将代码粘贴到 AI 助手中获取解释", { icon: "Bot", autoCloseDelay: 3000 });
+        getNotifications().info("AI 解释", "请将代码粘贴到 AI 助手中获取解释", { icon: "Bot", autoCloseDelay: 3000 });
       },
       "ai-generate": () => {
         focusOrCreatePanel("ai-chat");
-        notifications.info("AI 生成", "请在 AI 助手中描述需求生成代码", { icon: "Sparkles", autoCloseDelay: 3000 });
+        getNotifications().info("AI 生成", "请在 AI 助手中描述需求生成代码", { icon: "Sparkles", autoCloseDelay: 3000 });
       },
 
       /* ─── 任务看板 ─── */
@@ -153,11 +162,11 @@ export function useCommandBindings() {
       /* ─── 调试 ─── */
       "start-debug": () => {
         focusOrCreatePanel("debug");
-        notifications.info("调试", "调试会话已启动", { icon: "Bug", autoCloseDelay: 2000 });
+        getNotifications().info("调试", "调试会话已启动", { icon: "Bug", autoCloseDelay: 2000 });
       },
-      "step-over": () => notifications.info("单步跳过", "调试: Step Over", { autoCloseDelay: 1500 }),
-      "step-into": () => notifications.info("单步进入", "调试: Step Into", { autoCloseDelay: 1500 }),
-      "toggle-breakpoint": () => notifications.info("断点", "断点已切换", { autoCloseDelay: 1500 }),
+      "step-over": () => getNotifications().info("单步跳过", "调试: Step Over", { autoCloseDelay: 1500 }),
+      "step-into": () => getNotifications().info("单步进入", "调试: Step Into", { autoCloseDelay: 1500 }),
+      "toggle-breakpoint": () => getNotifications().info("断点", "断点已切换", { autoCloseDelay: 1500 }),
 
       /* ─── 视图 ─── */
       "zoom-in": () => {
@@ -185,17 +194,17 @@ export function useCommandBindings() {
       "new-terminal": () => {
         const termPanel = findPanelByType("terminal");
         if (termPanel) {
-          layout.createTab(termPanel.id, "terminal", "终端");
+          getLayout().createTab(termPanel.id, "terminal", "终端");
         } else {
-          layout.createPanel("terminal");
+          getLayout().createPanel("terminal");
         }
       },
-      "clear-terminal": () => notifications.info("终端", "终端已清屏", { autoCloseDelay: 1500 }),
+      "clear-terminal": () => getNotifications().info("终端", "终端已清屏", { autoCloseDelay: 1500 }),
 
       /* ─── 设置同步命令 ─── */
       "sync-settings": () => {
         syncAll();
-        notifications.success("设置同步", "所有设置已同步到各模块", { autoCloseDelay: 2000 });
+        getNotifications().success("设置同步", "所有设置已同步到各模块", { autoCloseDelay: 2000 });
       },
       "export-settings": () => {
         const config = useSettingsStore.getState().exportConfig();
@@ -206,12 +215,12 @@ export function useCommandBindings() {
         a.download = `yyc3-settings-${Date.now()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        notifications.success("导出配置", "设置已导出为 JSON 文件", { autoCloseDelay: 2000 });
+        getNotifications().success("导出配置", "设置已导出为 JSON 文件", { autoCloseDelay: 2000 });
       },
       "reset-settings": () => {
         useSettingsStore.getState().resetSettings();
         syncAll();
-        notifications.info("重置设置", "已恢复默认设置", { autoCloseDelay: 2000 });
+        getNotifications().info("重置设置", "已恢复默认设置", { autoCloseDelay: 2000 });
       },
     };
 
@@ -220,14 +229,18 @@ export function useCommandBindings() {
       { id: "sync-settings", label: "同步设置到全局", category: "general" as const, shortcut: "Mod+Shift+Y", defaultShortcut: "Mod+Shift+Y", icon: "RefreshCw", enabled: true },
       { id: "export-settings", label: "导出设置", category: "general" as const, shortcut: "", defaultShortcut: "", icon: "Download", enabled: true },
       { id: "reset-settings", label: "重置设置", category: "general" as const, shortcut: "", defaultShortcut: "", icon: "RotateCcw", enabled: true },
+      /* W33 真根修③：task-board/new-task 绑定存在而默认命令表无此 id——死绑定
+       * （命令面板永不可触达）。补注册载体命令使绑定生效。 */
+      { id: "task-board", label: "任务看板", category: "general" as const, shortcut: "", defaultShortcut: "", icon: "ListTodo", enabled: true },
+      { id: "new-task", label: "新建任务", category: "general" as const, shortcut: "", defaultShortcut: "", icon: "Plus", enabled: true },
     ];
 
     for (const cmd of extraCommands) {
-      shortcut.registerCommand({ ...cmd, action: bindings[cmd.id] || (() => {}) });
+      useShortcutStore.getState().registerCommand({ ...cmd, action: bindings[cmd.id] || (() => {}) });
     }
 
-    /* 更新 commands 中的 action 字段 */
-    const currentCommands = shortcut.commands;
+    /* 更新 commands 中的 action 字段（现读——含刚注册的 extraCommands） */
+    const currentCommands = useShortcutStore.getState().commands;
     const updatedCommands = currentCommands.map((cmd) => {
       const action = bindings[cmd.id];
       return action ? { ...cmd, action } : cmd;

@@ -393,7 +393,7 @@ export default function ChatPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => e.key === "Enter" && handleSend()}
+              onKeyDown={(e) => e.key === "Enter" && handleSend()}
               placeholder="请输入您的学习问题或需求..."
               className="flex-1 bg-transparent text-white placeholder-white/60 outline-none"
             />
