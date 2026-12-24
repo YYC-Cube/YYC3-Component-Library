@@ -14,7 +14,27 @@ audience: developers,managers
 complexity: intermediate
 ---
 
+<p align="center">
+  <img src="public/yyc3-family.png" alt="YYC³ Family" width="100%" />
+</p>
+
 # YYC3-Component-Library — 企业组件库正仓（CL）
+<!-- yyc3:standard-badges -->
+<p align="center">
+  <a href="https://github.com/YYC-Cube/YYC3-Component-Library/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YYC-Cube/YYC3-Component-Library/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+  <a href="https://github.com/YYC-Cube/YYC3-Component-Library/actions/workflows/deploy-pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/YYC-Cube/YYC3-Component-Library/deploy-pages.yml?branch=main&style=flat-square&label=Pages" alt="Pages"></a>
+  <a href="https://components.yyc3.top"><img src="https://img.shields.io/badge/site-components.yyc3.top-00d4ff?style=flat-square&logo=githubpages&logoColor=white" alt="Live Site"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/YYC-Cube/YYC3-Component-Library?style=flat-square" alt="License"></a>
+  <a href="https://github.com/YYC-Cube/YYC3-Component-Library"><img src="https://img.shields.io/github/last-commit/YYC-Cube/YYC3-Component-Library?style=flat-square" alt="Last Commit"></a>
+  <a href="https://github.com/YYC-Cube/YYC3-Component-Library"><img src="https://img.shields.io/github/languages/top/YYC-Cube/YYC3-Component-Library?style=flat-square" alt="Top Language"></a>
+  <a href="https://github.com/YYC-Cube/YYC3-Component-Library"><img src="https://img.shields.io/github/repo-size/YYC-Cube/YYC3-Component-Library?style=flat-square" alt="Repo Size"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/version-v1.1.0-blue?style=flat-square" alt="Version"></a>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/React%2019-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/Storybook%2010-FF4785?style=flat-square&logo=storybook&logoColor=white" alt="Storybook 10">
+  <img src="https://img.shields.io/badge/pnpm%2010-F69220?style=flat-square&logo=pnpm&logoColor=white" alt="pnpm 10">
+</p>
+
 
 > **_YYC³_**（YanYuCloudCube™ · 注册商标）
 > _言启象限 | 语枢未来_
@@ -152,3 +172,42 @@ packages 18 域包（ui@2.0.2 · lib@1.0.0 · theme@2.1.0 · business/education/
   <i>All things converge in cloud pivot; Deep stacks ignite a new era of intelligence</i><br>
   <sub>© 2026 YanYuCloudCube™（YYC³）· <a href="mailto:admin@0379.email">admin@0379.email</a></sub>
 </p>
+
+<!-- yyc3:architecture -->
+## 🧭 图标可视化架构
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│  📚 文档与演示      Storybook 10 · docs/ 组件导览与规范          │
+├──────────────────────────────────────────────────────────────┤
+│  🧩 域组件包层      packages/{admin,ai,business,city,cloud,     │
+│                    design,education,effects,financial,...}     │
+├──────────────────────────────────────────────────────────────┤
+│  🧱 基础供给层      @yyc3/lib · @yyc3/theme · @yyc3/ui          │
+├──────────────────────────────────────────────────────────────┤
+│  ✅ 质量与发布      turbo build · vitest · audit · changeset    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- **域包**：`packages/*` 共 18 个组件域包；基础包 `lib/theme/ui` 为共享供给源。
+- **文档**：Storybook + `docs/YYC3-组件库-可视化导览.html` 等。
+- **质量**：CI 四作业（Build / Audit / Test / gitleaks），生产链 0 漏洞。
+
+<!-- yyc3:dev-docs -->
+## 📚 开发文档
+
+| 文档 | 说明 |
+| --- | --- |
+| [00-项目现状审核报告](docs/yyc3-top-20261224/00-项目现状审核报告.md) | 基线、文档/CI/安全现状审核 |
+| [01-任务规划与节点目标](docs/yyc3-top-20261224/01-任务规划与节点目标.md) | 目标、节点与验收标准 |
+| [02-执行日志与进度跟踪](docs/yyc3-top-20261224/02-执行日志与进度跟踪.md) | 实施记录与验证证据 |
+| [03-总结文档与状态同步](docs/yyc3-top-20261224/03-总结文档与状态同步.md) | 交付总结、残留与交接 |
+
+社区规范：[贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全政策](SECURITY.md) · [许可证](LICENSE)
+
+---
+
+> ***YanYuCloudCube***
+> *言启象限 | 语枢未来*
+> *Words Initiate Quadrants, Language Serves as Core for Future*
+> *万象归元于云枢 | 深栈智启新纪元*
