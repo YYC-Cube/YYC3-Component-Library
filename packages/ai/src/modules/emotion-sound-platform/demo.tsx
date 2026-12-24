@@ -5,14 +5,17 @@ import React, { useState, useEffect, useRef } from 'react'
 
 import type { YYC3EmotionState } from './index'
 import { YYC3PrimaryEmotion, useYYC3EmotionSound } from './index'
-import { YYC3EmotionSoundProvider } from './index'
 
 // YYC³ 情感声效演示页面主组件
+// （2026-12-13 W22 破损修复：原包裹层 YYC3EmotionSoundProvider 导入自
+// './index'——该裸指定实际解析 index.ts（vite resolve .ts 先于 .tsx），
+// 其无此导出 → 运行时 undefined element 渲染即崩；且本页 EmotionSound-
+// DemoContent 使用的 useYYC3EmotionSound 同样解析 index.ts 独立 hook 版
+// （自持 state，不读 context）——Provider 层从未参与数据流，系摆设包裹。
+// 修复 = 移除断链摆设层，直渲染内容组件；行为语义不变。）
 const YYC3EmotionSoundDemoPage: React.FC = () => {
   return (
-    <YYC3EmotionSoundProvider>
-      <EmotionSoundDemoContent />
-    </YYC3EmotionSoundProvider>
+    <EmotionSoundDemoContent />
   )
 }
 
@@ -74,16 +77,22 @@ const EmotionSoundDemoContent: React.FC = () => {
     const timer = setInterval(async () => {
       const emotion = emotions[index % emotions.length]
       await playEmotionSound(emotion)
-      
+
       setNotificationMessage(`播放 ${getEmotionLabel(emotion.primaryEmotion)} 情感声效`)
       setShowNotification(true)
-      
+
       index++
       if (index >= emotions.length * 2) { // 循环2轮
-        stopAutoEmotionDemo()
+        // W22 stale closure 修复（2026-12-13）：原经 stopAutoEmotionDemo()——
+        // 该闭包捕获 start 时刻的 autoEmotionTimer state（彼时恒 null）→
+        // clearInterval/setAutoEmotionTimer(null) 永不执行：interval 泄漏
+        // 持续播放 + 自停复位失效（currentDemo 死 state 无 UI 效果）。改直用
+        // 局部 timer 收链，与手动停止臂语义对齐。
+        clearInterval(timer)
+        setAutoEmotionTimer(null)
       }
     }, 3000)
-    
+
     setAutoEmotionTimer(timer)
     setCurrentDemo('auto')
   }

@@ -17,7 +17,13 @@ export class ExecutionEngine {
   private executionQueue: ExecutionEvent[] = [];
   private executionHistory: ExecutionEvent[] = [];
   private monitoringIntervals: Map<string, NodeJS.Timeout> = new Map();
-  private webhookCallbacks: Map<string, (event: ExecutionEvent) => void> = new Map();
+  // 批次③W28 真 bug 根修：原实现 Map<callbackId, callback> 丢弃 eventType——
+  // registerWebhookCallback(eventType, cb) 的类型过滤语义失效，任意类型事件触发全部回调。
+  // 改存 {eventType, callback} 对并在触发时按事件类型过滤（向后兼容：注册面签名不变）。
+  private webhookCallbacks: Map<
+    string,
+    { eventType: ExecutionType; callback: (event: ExecutionEvent) => void }
+  > = new Map();
 
   /**
    * 启动自动化监控
@@ -486,7 +492,7 @@ export class ExecutionEngine {
    */
   registerWebhookCallback(eventType: ExecutionType, callback: (event: ExecutionEvent) => void): string {
     const callbackId = uuidv4();
-    this.webhookCallbacks.set(callbackId, callback);
+    this.webhookCallbacks.set(callbackId, { eventType, callback });
     return callbackId;
   }
 
@@ -501,9 +507,12 @@ export class ExecutionEngine {
    * 触发webhook回调
    */
   private triggerWebhookCallbacks(event: ExecutionEvent): void {
-    for (const [id, callback] of this.webhookCallbacks) {
+    for (const [id, entry] of this.webhookCallbacks) {
+      if (entry.eventType !== event.type) {
+        continue;
+      }
       try {
-        callback(event);
+        entry.callback(event);
       } catch (error) {
         console.error(`Webhook回调 ${id} 执行失败:`, error);
       }

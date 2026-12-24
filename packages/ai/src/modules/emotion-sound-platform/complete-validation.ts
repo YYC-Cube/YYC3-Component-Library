@@ -110,6 +110,12 @@ try {
       console.log('✗ YYC3WallMaterial 类型未定义');
     }
     
+  /* ── W23 死臂归档登记（2026-12-13，非 bug）：本 try 体仅含 minimalPreset
+   * 对象字面量赋值 + console.log + typeof 检查——三者结构上恒不抛，此 catch
+   * 为死臂（ unreachable ）。注记固化不重构（验证脚本历史件，按「不硬造」
+   * 原则登记为主）。对比：外层 catch（L117）与模块结构分析二级 catch（L125）
+   * 包裹真 require 调用，为活臂——W22 emotion-sound-w22.test.tsx 裸 import
+   * 枚举语法炸实证两臂真实触发。 ── */
   } catch (error) {
     console.error('✗ 创建预设配置时出错:', (error as Error).message);
   }

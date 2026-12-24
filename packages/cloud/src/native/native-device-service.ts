@@ -88,10 +88,23 @@ class LocationService {
     }
   }
 
+  // 真 bug 根修（2026-12-05 · CL 决胜波）：原实现只透传 latitude/longitude/timestamp，
+  // 把 coords 的 accuracy/altitude/speed/heading 全部丢弃——而 GeolocationData 契约与
+  // device-features 消费面（精度/海拔/速度渲染臂）都依赖这些字段，定位信息静默降级。
+  // 以消费面契约为准全量透传。
   getCurrentPosition(opts?: { enableHighAccuracy?: boolean; timeout?: number }): Promise<GeolocationData> {
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, timestamp: p.timestamp }),
+        (p) =>
+          resolve({
+            latitude: p.coords.latitude,
+            longitude: p.coords.longitude,
+            timestamp: p.timestamp,
+            accuracy: p.coords.accuracy,
+            altitude: p.coords.altitude,
+            speed: p.coords.speed,
+            heading: p.coords.heading,
+          }),
         reject,
         { enableHighAccuracy: opts?.enableHighAccuracy ?? true, timeout: opts?.timeout },
       )
@@ -104,7 +117,16 @@ class LocationService {
     opts?: { enableHighAccuracy?: boolean },
   ): number {
     return navigator.geolocation.watchPosition(
-      (p) => onUpdate({ latitude: p.coords.latitude, longitude: p.coords.longitude, timestamp: p.timestamp }),
+      (p) =>
+        onUpdate({
+          latitude: p.coords.latitude,
+          longitude: p.coords.longitude,
+          timestamp: p.timestamp,
+          accuracy: p.coords.accuracy,
+          altitude: p.coords.altitude,
+          speed: p.coords.speed,
+          heading: p.coords.heading,
+        }),
       (e) => onError?.(new Error(e.message)),
       { enableHighAccuracy: opts?.enableHighAccuracy ?? true },
     )
@@ -201,14 +223,27 @@ class DeviceInfoService {
     }
   }
 
-  getDeviceCapabilities(): string[] {
-    const caps: string[] = []
-    if (typeof navigator.mediaDevices?.getUserMedia === 'function') caps.push('camera')
-    if ('geolocation' in navigator) caps.push('geolocation')
-    if ('DeviceMotionEvent' in window) caps.push('motion')
-    if ('vibrate' in navigator) caps.push('vibration')
-    if ('serviceWorker' in navigator) caps.push('pwa')
-    return caps
+  // 真 bug 根修（2026-12-05 · CL 渲染测试批次③）：源重建件误返回 string[]，
+  // 而 device-features 消费面契约是布尔旗标对象（capabilities?.hasCamera /
+  // hasGeolocation / hasMotionSensors / hasOrientationSensors + Object.entries
+  // 渲染）——数组态旗标恒 undefined → 相机/定位/摇一摇按钮全量恒禁用。
+  // 以消费面契约为准返回对象形状（服务头注即「覆盖 device-features 消费面」）。
+  getDeviceCapabilities(): {
+    hasCamera: boolean
+    hasGeolocation: boolean
+    hasMotionSensors: boolean
+    hasOrientationSensors: boolean
+    hasVibration: boolean
+    hasPWA: boolean
+  } {
+    return {
+      hasCamera: typeof navigator.mediaDevices?.getUserMedia === 'function',
+      hasGeolocation: 'geolocation' in navigator,
+      hasMotionSensors: 'DeviceMotionEvent' in window,
+      hasOrientationSensors: 'DeviceOrientationEvent' in window,
+      hasVibration: 'vibrate' in navigator,
+      hasPWA: 'serviceWorker' in navigator,
+    }
   }
 
   async getBatteryInfo(): Promise<{ level: number; charging: boolean } | null> {

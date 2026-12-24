@@ -533,12 +533,12 @@ const QuickAccessSection: React.FC = () => {
         <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.25)", fontWeight: 600 }}>收藏</span>
       </div>
       <div className="px-2 pb-2">
-        {store.favorites.length === 0 ? (
+        {store.favoriteFiles.length === 0 ? (
           <div className="py-3 text-center" style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)" }}>
             右键文件可添加收藏
           </div>
         ) : (
-          store.favorites.map((fav, i) => (
+          store.favoriteFiles.map((favPath, i) => (
             <div
               key={`fav-${i}`}
               className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
@@ -546,7 +546,9 @@ const QuickAccessSection: React.FC = () => {
               onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
             >
               <Star size={10} style={{ color: "#ffb86c" }} />
-              <span className="truncate flex-1" style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.55)" }}>{fav.name}</span>
+              <span className="truncate flex-1" style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.55)" }}>
+                {favPath.split("/").pop() ?? favPath}
+              </span>
             </div>
           ))
         )}

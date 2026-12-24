@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Tabs
 import { Plus, Trash2, Edit, Save, X, Check, AlertTriangle, RefreshCw, Shield, Zap, Play, Pause, Code, Database, Server, Settings, BookOpen, Layers, Repeat } from 'lucide-react';
 import { faultRecoveryService, RecoveryAction, RecoveryPolicy, FailureType, RecoveryOperation } from '@/lib/monitoring/monitoring';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/';
+/* Tooltip 已由上方主桶 import 提供（T-bug-13 修复仅补 JSX 包裹，不重复声明） */
 import { TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -279,6 +280,13 @@ const FaultRecoveryConfiguration: React.FC = () => {
   const [activeTab, setActiveTab] = useState('policies');
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+  /* T-bug-16 修复（2026-12-12 W13）：删除确认对话框原先以
+   * `!!editingPolicy && !!editingAction` 路由删除目标——删除恢复操作
+   * （策略表单内的操作行 Trash 钮）时操作编辑表单通常未打开
+   * （editingAction === null），误路由到 handleDeletePolicy：
+   * 以操作 id 过滤 recoveryPolicies 恒无匹配 → 静默无删除 +
+   * 误弹「保存成功」。加 deleteType 显式路由（policy/action）。 */
+  const [deleteType, setDeleteType] = useState<'policy' | 'action'>('policy');
   const [selectedPolicyId, setSelectedPolicyId] = useState<string | null>(null);
 
   // 加载故障恢复配置
@@ -521,9 +529,10 @@ const FaultRecoveryConfiguration: React.FC = () => {
     setSelectedPolicyId(null);
   };
 
-  // 处理确认删除
-  const handleConfirmDelete = (id: string) => {
+  // 处理确认删除（T-bug-16 修复：显式携带删除目标类型）
+  const handleConfirmDelete = (id: string, type: 'policy' | 'action' = 'policy') => {
     setItemToDelete(id);
+    setDeleteType(type);
     setShowConfirmDialog(true);
   };
 
@@ -583,25 +592,32 @@ const FaultRecoveryConfiguration: React.FC = () => {
             <TableRow key={policy.id}>
               <TableCell className="font-medium">{policy.name}</TableCell>
               <TableCell>
+                {/* T-bug-13 修复（2026-12-12 W11）：TooltipTrigger 脱离 Tooltip
+                 * 上下文渲染即崩——补 Tooltip 包裹；TooltipContent 移出
+                 * Trigger 内部（Radix API 归位）。 */}
                 <TooltipProvider>
-                  <TooltipTrigger>
-                    <Badge variant="secondary">{failureTypeInfo.name}</Badge>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Badge variant="secondary">{failureTypeInfo.name}</Badge>
+                    </TooltipTrigger>
                     <TooltipContent>
                       <p>{failureTypeInfo.description}</p>
                     </TooltipContent>
-                  </TooltipTrigger>
+                  </Tooltip>
                 </TooltipProvider>
               </TableCell>
               <TableCell className="max-w-xs truncate">
                 <TooltipProvider>
-                  <TooltipTrigger>
-                    <span className="text-sm">
-                      {getMetricLabel(policy.failureDetectionRule.metric)} {getConditionLabel(policy.failureDetectionRule.condition)} {policy.failureDetectionRule.value} (持续{policy.failureDetectionRule.duration}秒)
-                    </span>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <span className="text-sm">
+                        {getMetricLabel(policy.failureDetectionRule.metric)} {getConditionLabel(policy.failureDetectionRule.condition)} {policy.failureDetectionRule.value} (持续{policy.failureDetectionRule.duration}秒)
+                      </span>
+                    </TooltipTrigger>
                     <TooltipContent>
                       <p>{policy.description}</p>
                     </TooltipContent>
-                  </TooltipTrigger>
+                  </Tooltip>
                 </TooltipProvider>
               </TableCell>
               <TableCell>
@@ -617,7 +633,7 @@ const FaultRecoveryConfiguration: React.FC = () => {
                   <Button variant="ghost" size="icon" onClick={() => handleEditPolicy(policy)}>
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(policy.id)}>
+                  <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(policy.id, 'policy')}>
                     <Trash2 className="h-4 w-4 text-red-500" />
                   </Button>
                 </div>
@@ -973,7 +989,7 @@ const FaultRecoveryConfiguration: React.FC = () => {
                         <Button variant="ghost" size="icon" onClick={() => handleEditAction(action)}>
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(action.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(action.id, 'action')}>
                           <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
                       </div>
@@ -1126,7 +1142,13 @@ const FaultRecoveryConfiguration: React.FC = () => {
               className="min-h-[100px] font-mono text-xs"
               style={{ whiteSpace: 'pre-wrap' }}
             />
-            <p className="text-xs text-gray-500">使用 {{serviceName}} 等占位符可以动态替换参数</p>
+            {/* T-bug-17 修复（2026-12-12 W13）：原 JSX 文本 `使用 {{serviceName}} 等占位符`
+             * 中 {{serviceName}} 被求值为对象字面量简写 {serviceName}——serviceName
+             * 不在作用域内，恢复操作编辑表单（含 JSON 参数区）渲染即
+             * ReferenceError 整页崩溃。改字符串字面量渲染占位符说明。 */}
+            <p className="text-xs text-gray-500">
+              {'使用 {{serviceName}} 等占位符可以动态替换参数'}
+            </p>
           </div>
         </div>
         
@@ -1226,7 +1248,10 @@ const FaultRecoveryConfiguration: React.FC = () => {
               <AlertDialogCancel onClick={() => setShowConfirmDialog(false)}>
                 取消
               </AlertDialogCancel>
-              <AlertDialogAction onClick={!!editingPolicy && !!editingAction ? handleDeleteAction : handleDeletePolicy}>
+              {/* T-bug-16 修复：按 handleConfirmDelete 显式登记的 deleteType 路由，
+                  原先 `!!editingPolicy && !!editingAction` 双真判定在操作编辑
+                  表单未打开时恒 false，恢复操作删除误走 handleDeletePolicy */}
+              <AlertDialogAction onClick={deleteType === 'action' ? handleDeleteAction : handleDeletePolicy}>
                 确认删除
               </AlertDialogAction>
             </AlertDialogFooter>

@@ -1,6 +1,6 @@
 {
   "name": "@yyc3/ai",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "YYC³ AI智能组件 - AI与智能应用组件集合",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -21,6 +21,8 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "type-check": "tsc --noEmit",
+    "test": "vitest run --root ../.. --config vitest.config.ts packages/ai",
+    "test:coverage": "vitest run --root ../.. --config vitest.config.ts --coverage.enabled --coverage.provider=istanbul --coverage.include='packages/ai/src/**/*.{ts,tsx,jsx}' packages/ai",
     "clean": "rm -rf dist"
   },
   "dependencies": {

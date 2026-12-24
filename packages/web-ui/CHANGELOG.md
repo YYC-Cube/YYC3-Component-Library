@@ -1,5 +1,17 @@
 # @yyc3/web-ui
 
+## 1.2.0
+
+### Minor Changes
+
+- **@yyc3/web-ui 首发 npm 公开发布**（六业务包第二单，六域批次①）。
+
+  - 首发版本 1.1.1 → **1.2.0**：npm registry 此前 E404（2026-12-05 实测 `npm view @yyc3/web-ui` 未命中），全部版本号空位；包内容自 Phase 5a/5b（1.1.0）+ dep 联动（1.1.1）后代码面零变更，本版语义增量 = 公开可用性 + 发布门实证 + 元数据补齐。
+  - **发布门四关实跑全绿（2026-12-05 实测）**：① tsc --noEmit 0 错 ② tsup build CJS 24.15KB / ESM 21.40KB / DTS 3.93KB exit 0 ③ vitest 2 文件 38 用例全绿 ④ istanbul 全口径 **98.68S / 96.71B / 98F / 100L** 四项全 >85（85 阈值门 exit 0；与 PR#65 批次 1 铁律门记录 96.71B/100L 一致）。
+  - 包面：YYC3Provider（HubLike 注入解耦版）+ useYYC3/useChat/useAgents/useSkills/useAI 五 hooks + ChatInterface/AgentSelector/SkillPanel/GlitchText/NeonCard 五组件，10 出口全量桶导出；依赖 @yyc3/lib ^0.5.0（caret 已满足，无范围改写）。
+  - 元数据补齐（fleet 标准，medical 先例）：package.json 补 repository（directory packages/web-ui）。
+  - 流水线批次定位：0=@yyc3/lib 硬阻塞已解 → 1 速赢（web-ui 本单/education 待达门）→ 2 中型（admin/medical/my-mgmt；medical 1.1.0 已首发）。
+
 ## 1.1.1
 
 ### Patch Changes

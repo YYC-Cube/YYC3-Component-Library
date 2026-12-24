@@ -2,6 +2,20 @@
 
 import { generateESGReport } from '@/lib/ai-ops-expansion/esg-compliance-tracker'
 
+// W24 真修（W24 冒烟实证 ReferenceError）：原文件调用未定义的
+// fetchESGData——页面渲染即崩。对齐 forecast/page fetchFinancialInput
+// 先例补回页内模拟数据源。
+async function fetchESGData() {
+  // 可替换为真实数据源（API/数据库）；此处使用模拟数据
+  return {
+    carbon: [12.8, 11.9, 12.3],
+    satisfaction: [4.2, 4.3, 4.1],
+    governance: [88, 89, 88.5],
+    complianceStatus: '✅ 合规',
+    recommendations: ['减少差旅出行', '优化机房能耗'],
+  }
+}
+
 export default async function ESGDashboard() {
   const data = await fetchESGData()
   const report = generateESGReport(data)

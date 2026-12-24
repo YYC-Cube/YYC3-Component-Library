@@ -419,7 +419,9 @@ export class ClaudeInteractionHub extends EventEmitter {
     originalQuestion: string
   ): Promise<ClaudeResponse[]> {
     // 简化的评估逻辑
-    return solutions.sort((a, b) => {
+    // W35 非变异改造（selectByLoadBalancing 同族）：原 solutions.sort() 原地
+    // 变异入参（调用方复用数组时评分序外溢），展开拷贝排序。
+    return [...solutions].sort((a, b) => {
       const scoreA = this.calculateSolutionScore(a, originalQuestion);
       const scoreB = this.calculateSolutionScore(b, originalQuestion);
       return scoreB - scoreA;
@@ -515,8 +517,11 @@ export class ClaudeInteractionHub extends EventEmitter {
 
   private getOrderedPersonas(session: UserInteractionSession): ClaudePersona[] {
     // 按专业角色排序
+    // W35 非变异改造（selectByLoadBalancing 同族·内态变异根修）：原
+    // session.personas.sort() 原地重排会话对象自身的成员表——读序操作污染
+    // 持久化会话状态（sessions 快照/上报序随读取次数漂移）。展开拷贝排序。
     const order = ['team_leader', 'technical_expert', 'creative_designer', 'quality_guardian'];
-    return session.personas.sort((a, b) =>
+    return [...session.personas].sort((a, b) =>
       order.indexOf(a.role) - order.indexOf(b.role)
     );
   }

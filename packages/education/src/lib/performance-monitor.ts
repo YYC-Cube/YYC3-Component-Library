@@ -121,7 +121,13 @@ class PerformanceMonitor {
       for (const entry of list.getEntries()) {
         if (entry.entryType === 'measure') {
           const measure = entry as PerformanceMeasure
-          this.recordMetric(measure.name, measure.duration)
+          // batch4 buglock#2（2026-12-05）：performance.measure() 自定义名（如 XRenderTime）
+          // 不在阈值表 → recordMetric 抛错打断监听循环；未知度量降级跳过（buglock#1 同源）
+          try {
+            this.recordMetric(measure.name, measure.duration)
+          } catch {
+            // 未登记度量跳过，不打断其余条目
+          }
         }
       }
     })

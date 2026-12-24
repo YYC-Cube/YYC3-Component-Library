@@ -87,6 +87,14 @@ interface SLAPerformanceData {
   trend: 'improving' | 'stable' | 'declining';
 }
 
+/* T-bug-19 修复（2026-12-12 W14）：违反种子原硬编码 2024-09 时点——
+ * renderOverview recentViolations 以 new Date() 实时过滤 24h 窗口，
+ * 种子恒超窗 →「最近违反记录」表行 / 24h 计数 / 服务级 violated 状态臂
+ * / 目标行 violated 徽章 / 详情当前违反数 行生产恒死。改为相对挂载
+ * 时点滚动生成（30h/28h 两条保持窗外来验证过滤真臂）。 */
+const hoursAgoIso = (hours: number): string =>
+  new Date(Date.now() - hours * 3600000).toISOString();
+
 /**
  * SLA监控系统组件
  */
@@ -191,8 +199,8 @@ const SLAMonitor: React.FC = () => {
       metricType: 'response_time',
       metricValue: 350,
       thresholdValue: 300,
-      violationTime: '2024-09-25T14:30:15Z',
-      resolvedTime: '2024-09-25T14:33:20Z',
+      violationTime: hoursAgoIso(2),
+      resolvedTime: hoursAgoIso(1.9),
       duration: 185,
       status: 'resolved',
       severity: 'medium',
@@ -208,8 +216,8 @@ const SLAMonitor: React.FC = () => {
       metricType: 'availability',
       metricValue: 99.2,
       thresholdValue: 99.5,
-      violationTime: '2024-09-24T11:45:00Z',
-      resolvedTime: '2024-09-24T11:50:30Z',
+      violationTime: hoursAgoIso(5),
+      resolvedTime: hoursAgoIso(4.9),
       duration: 330,
       status: 'resolved',
       severity: 'high',
@@ -225,8 +233,8 @@ const SLAMonitor: React.FC = () => {
       metricType: 'error_rate',
       metricValue: 0.8,
       thresholdValue: 0.5,
-      violationTime: '2024-09-23T09:20:30Z',
-      resolvedTime: '2024-09-23T09:25:15Z',
+      violationTime: hoursAgoIso(8),
+      resolvedTime: hoursAgoIso(7.9),
       duration: 285,
       status: 'resolved',
       severity: 'high',
@@ -242,8 +250,8 @@ const SLAMonitor: React.FC = () => {
       metricType: 'latency',
       metricValue: 25,
       thresholdValue: 20,
-      violationTime: '2024-09-22T16:10:45Z',
-      resolvedTime: '2024-09-22T16:12:20Z',
+      violationTime: hoursAgoIso(30),
+      resolvedTime: hoursAgoIso(29.8),
       duration: 95,
       status: 'resolved',
       severity: 'medium',
@@ -259,8 +267,8 @@ const SLAMonitor: React.FC = () => {
       metricType: 'throughput',
       metricValue: 750,
       thresholdValue: 800,
-      violationTime: '2024-09-21T22:40:15Z',
-      resolvedTime: '2024-09-21T22:45:30Z',
+      violationTime: hoursAgoIso(3),
+      resolvedTime: hoursAgoIso(2.9),
       duration: 315,
       status: 'resolved',
       severity: 'low',
@@ -276,7 +284,7 @@ const SLAMonitor: React.FC = () => {
       metricType: 'availability',
       metricValue: 98.9,
       thresholdValue: 99.5,
-      violationTime: '2024-09-20T14:15:00Z',
+      violationTime: hoursAgoIso(1),
       status: 'open',
       severity: 'critical',
       triggeredActions: ['action_failover'],
@@ -324,6 +332,18 @@ const SLAMonitor: React.FC = () => {
 
   // 实时更新定时器
   const updateIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  /* T-bug-18 修复（2026-12-12 W13）：startRealtimeUpdates 仅在 mount 时执行一次，
+   * setInterval 回调闭包捕获首帧 selectedSlaTarget（恒 null）——实时数据更新
+   * 在生产环境永不生效（选中目标后 5s 定时器空转）。补 ref 镜像最新态，
+   * 回调/updateMeasurementData 均读 ref。 */
+  const selectedSlaTargetRef = useRef<SLATarget | null>(null);
+  const measurementDataRef = useRef<SLAMeasurement[]>([]);
+  useEffect(() => {
+    selectedSlaTargetRef.current = selectedSlaTarget;
+  }, [selectedSlaTarget]);
+  useEffect(() => {
+    measurementDataRef.current = measurementData;
+  }, [measurementData]);
 
   // 加载数据
   useEffect(() => {
@@ -362,11 +382,11 @@ const SLAMonitor: React.FC = () => {
     }
   }, [selectedSlaTarget, timeRange]);
 
-  // 启动实时数据更新
+  // 启动实时数据更新（T-bug-18 修复：读 ref 镜像，闭包不再捕获首帧 null）
   const startRealtimeUpdates = () => {
     updateIntervalRef.current = setInterval(() => {
       // 模拟实时数据更新
-      if (selectedSlaTarget) {
+      if (selectedSlaTargetRef.current) {
         updateMeasurementData();
       }
     }, 5000); // 每5秒更新一次
@@ -398,12 +418,18 @@ const SLAMonitor: React.FC = () => {
     }
     
     // 生成模拟数据
+    /* T-bug-12 修复（2026-12-12 W11）：原实现循环内 const target + 循环外
+     * calculatePerformanceMetrics(data, target) —— target 出循环即失引，
+     * 本函数在 setMeasurementData 后必抛 ReferenceError。提升为循环外
+     * matchedTarget 捕获。 */
+    let matchedTarget: SLATarget | undefined;
     for (let i = points - 1; i >= 0; i--) {
       const timestamp = new Date(now.getTime() - i * 3600000); // 每小时一个点
-      
+
       // 找到对应的SLA目标
       const target = slaTargets.find(t => t.id === slaTargetId);
       if (!target) continue;
+      matchedTarget = target;
       
       let value = 0;
       let status = 'normal';
@@ -475,33 +501,34 @@ const SLAMonitor: React.FC = () => {
     setMeasurementData(data);
     
     // 计算性能指标
-    calculatePerformanceMetrics(data, target);
+    calculatePerformanceMetrics(data, matchedTarget);
   };
 
-  // 更新度量数据（实时更新）
+  // 更新度量数据（实时更新；T-bug-18 修复：读 ref 镜像最新态）
   const updateMeasurementData = () => {
-    if (!selectedSlaTarget || measurementData.length === 0) return;
-    
-    const newData = [...measurementData];
+    const currentTarget = selectedSlaTargetRef.current;
+    if (!currentTarget || measurementDataRef.current.length === 0) return;
+
+    const newData = [...measurementDataRef.current];
     const now = new Date();
-    
+
     // 移除最旧的数据点
     newData.shift();
-    
+
     // 添加新的数据点
     let value = 0;
     let status = 'normal';
-    
+
     // 根据不同的度量类型生成合理的随机值
-    switch (selectedSlaTarget.metricType) {
+    switch (currentTarget.metricType) {
       case 'availability':
         value = 99.8 + Math.random() * 0.2;
         // 随机模拟问题
         if (Math.random() < 0.05) {
           value = 99.5 - Math.random() * 0.8;
         }
-        status = value >= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value >= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value >= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value >= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'response_time':
         value = 100 + Math.random() * 200;
@@ -509,8 +536,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 300 + Math.random() * 100;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'error_rate':
         value = 0.01 + Math.random() * 0.19;
@@ -518,8 +545,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 0.5 + Math.random() * 0.5;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'throughput':
         value = 800 + Math.random() * 400;
@@ -527,8 +554,8 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 600 + Math.random() * 200;
         }
-        status = value >= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value >= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value >= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value >= currentTarget.targetValue ? 'normal' : status;
         break;
       case 'latency':
         value = 5 + Math.random() * 15;
@@ -536,24 +563,24 @@ const SLAMonitor: React.FC = () => {
         if (Math.random() < 0.05) {
           value = 20 + Math.random() * 10;
         }
-        status = value <= selectedSlaTarget.thresholdValue ? 'normal' : 'warning';
-        status = value <= selectedSlaTarget.targetValue ? 'normal' : status;
+        status = value <= currentTarget.thresholdValue ? 'normal' : 'warning';
+        status = value <= currentTarget.targetValue ? 'normal' : status;
         break;
       default:
         value = Math.random() * 100;
         status = 'normal';
     }
-    
+
     newData.push({
       timestamp: now.toISOString(),
       value: parseFloat(value.toFixed(2)),
       status
     });
-    
+
     setMeasurementData(newData);
-    
+
     // 重新计算性能指标
-    calculatePerformanceMetrics(newData, selectedSlaTarget);
+    calculatePerformanceMetrics(newData, currentTarget);
   };
 
   // 计算性能指标
@@ -918,20 +945,23 @@ const SLAMonitor: React.FC = () => {
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
+                {/* T-bug-12 修复（2026-12-12 W11）：原 JSX 裸用 <LineChart>——
+                 * recharts 导入名为 RechartsLineChart（别名），裸标识符不在
+                 * 作用域内，概览图表区渲染即 ReferenceError。改用真名。 */}
+                <RechartsLineChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="day" />
                   <YAxis domain={[90, 100]} />
                   <RechartsTooltip formatter={(value) => [`${value}%`, '合规率']} />
-                  <Line 
-                    type="monotone" 
-                    dataKey="compliance" 
-                    stroke="#10b981" 
+                  <Line
+                    type="monotone"
+                    dataKey="compliance"
+                    stroke="#10b981"
                     strokeWidth={2}
                     dot={{ stroke: '#10b981', strokeWidth: 2, r: 4 }}
                     activeDot={{ r: 6 }}
                   />
-                </LineChart>
+                </RechartsLineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
@@ -1452,39 +1482,235 @@ const SLAMonitor: React.FC = () => {
     );
   }
 
+  /* T-bug-12 修复（2026-12-12 W11）：原 return 引用四个不存在的渲染函数
+   * （renderOverviewCards / renderCharts / renderServiceTable / renderSlaTargetDetails）
+   * 与不存在的 handleRefresh / setShowCreateModal——任何渲染尝试即 ReferenceError
+   * 硬崩溃。改接实际定义的 renderOverview / renderSlaTargetsList /
+   * renderViolationsList / renderSlaDetails，补 handleRefresh（重载选中目标
+   * 度量数据），创建目标改接既有 handleCreateSlaTarget。 */
+  const handleRefresh = () => {
+    if (selectedSlaTarget) {
+      loadMeasurementData(selectedSlaTarget.id, timeRange);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold">SLA 监控系统</h1>
-          <div className="space-x-2">
+          <div className="space-x-2 flex items-center">
+            {/* T-bug-21 修复（2026-12-12 W14）：timeRange/setTimeRange 原无 UI 入口——
+             * loadMeasurementData 窗口 switch 除初始 24h 外恒死（W11/W13 登记）。
+             * 补时间范围选择器，effect 随选中目标重载四窗口臂。 */}
+            <Select value={timeRange} onValueChange={setTimeRange}>
+              <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1h">近1小时</SelectItem>
+                <SelectItem value="24h">近24小时</SelectItem>
+                <SelectItem value="7d">近7天</SelectItem>
+                <SelectItem value="30d">近30天</SelectItem>
+              </SelectContent>
+            </Select>
             <Button onClick={handleRefresh} className="flex items-center gap-2">
               <RefreshCw size={16} />
               刷新数据
             </Button>
-            <Button className="flex items-center gap-2" onClick={() => setShowCreateModal(true)}>
+            <Button className="flex items-center gap-2" onClick={handleCreateSlaTarget}>
               <Plus size={16} />
               创建目标
             </Button>
           </div>
         </div>
-        
-        {/* SLA 概览卡片 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {renderOverviewCards()}
-        </div>
-        
-        {/* 图表区域 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {renderCharts()}
-        </div>
-        
-        {/* 服务 SLA 状态表格 */}
-        {renderServiceTable()}
-        
-        {/* SLA 详情视图 */}
-        {selectedSlaTarget && renderSlaTargetDetails()}
+
+        {/* T-bug-20 补遗（2026-12-12 W14）：saveSuccess 原写不读（置位 3s 后清除、
+         * 零渲染面），补成功横幅。 */}
+        {saveSuccess && (
+          <div className="mb-4 rounded-md bg-green-50 border border-green-200 text-green-700 px-4 py-2 text-sm">
+            操作成功：SLA 目标已更新
+          </div>
+        )}
+
+        {/* T-bug-20 修复（2026-12-12 W14）：showEditForm/editingTarget 原写不读——
+         * 「创建目标/添加SLA目标/编辑」置位后无任何表单渲染（W11 死臂登记项），
+         * 补编辑表单 UI 出口，接通 handleSaveSlaTarget（新建/更新/服务缺失抛错）
+         * + handleCancelEdit 全链。 */}
+        {showEditForm && editingTarget && (
+          <Card className="mb-6">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium">
+                {editingTarget.id ? '编辑SLA目标' : '创建SLA目标'}
+              </CardTitle>
+              <CardDescription>配置服务水平协议目标的阈值与自动修复动作</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label>目标名称</Label>
+                  <Input
+                    placeholder="目标名称"
+                    value={editingTarget.name || ''}
+                    onChange={(e) => setEditingTarget({ ...editingTarget, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>所属服务</Label>
+                  <Select
+                    value={editingTarget.serviceId || ''}
+                    onValueChange={(v) => setEditingTarget({ ...editingTarget, serviceId: v })}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue placeholder="选择服务" /></SelectTrigger>
+                    <SelectContent>
+                      {services.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>度量类型</Label>
+                  <Select
+                    value={editingTarget.metricType || 'availability'}
+                    onValueChange={(v) => setEditingTarget({ ...editingTarget, metricType: v as SLAMetricType })}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="availability">可用性</SelectItem>
+                      <SelectItem value="response_time">响应时间</SelectItem>
+                      <SelectItem value="throughput">吞吐量</SelectItem>
+                      <SelectItem value="error_rate">错误率</SelectItem>
+                      <SelectItem value="latency">延迟</SelectItem>
+                      <SelectItem value="custom">自定义</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>评估窗口</Label>
+                  <Select
+                    value={editingTarget.evaluationWindow || '15m'}
+                    onValueChange={(v) => setEditingTarget({ ...editingTarget, evaluationWindow: v })}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1m">1分钟</SelectItem>
+                      <SelectItem value="5m">5分钟</SelectItem>
+                      <SelectItem value="15m">15分钟</SelectItem>
+                      <SelectItem value="1h">1小时</SelectItem>
+                      <SelectItem value="daily">每日</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>目标值</Label>
+                  <Input
+                    type="number"
+                    value={editingTarget.targetValue ?? 0}
+                    onChange={(e) => setEditingTarget({ ...editingTarget, targetValue: parseFloat(e.target.value) || 0 })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>阈值</Label>
+                  <Input
+                    type="number"
+                    value={editingTarget.thresholdValue ?? 0}
+                    onChange={(e) => setEditingTarget({ ...editingTarget, thresholdValue: parseFloat(e.target.value) || 0 })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>度量单位</Label>
+                  <Input
+                    placeholder="单位（% / ms / req/s）"
+                    value={editingTarget.measurementUnit || ''}
+                    onChange={(e) => setEditingTarget({ ...editingTarget, measurementUnit: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>违反阈值次数</Label>
+                  <Input
+                    type="number"
+                    value={editingTarget.violationThreshold ?? 3}
+                    onChange={(e) => setEditingTarget({ ...editingTarget, violationThreshold: parseInt(e.target.value, 10) || 0 })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>自动修复动作</Label>
+                  <Select
+                    value={editingTarget.autoRemediationActionId || ''}
+                    onValueChange={(v) => setEditingTarget({ ...editingTarget, autoRemediationActionId: v || undefined })}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue placeholder="选择修复动作" /></SelectTrigger>
+                    <SelectContent>
+                      {remediationActions.map((a) => (
+                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={editingTarget.enabled !== false}
+                    onCheckedChange={(c) => setEditingTarget({ ...editingTarget, enabled: c })}
+                  />
+                  <Label>启用</Label>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>目标描述</Label>
+                <Textarea
+                  placeholder="目标描述"
+                  value={editingTarget.description || ''}
+                  onChange={(e) => setEditingTarget({ ...editingTarget, description: e.target.value })}
+                />
+              </div>
+              <div className="flex space-x-2">
+                <Button size="sm" onClick={handleSaveSlaTarget} disabled={isSaving}>
+                  {isSaving ? '保存中…' : '保存'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleCancelEdit}>取消</Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* SLA 概览（摘要卡片 + 图表 + 服务状态表） */}
+        {renderOverview()}
+
+        {/* SLA 目标管理表 */}
+        {renderSlaTargetsList()}
+
+        {/* SLA 违反记录表 */}
+        {renderViolationsList()}
+
+        {/* SLA 详情视图（T-bug-20 补遗 · 2026-12-12 W14）：原 JSX 门
+         * `{selectedSlaTarget && renderSlaDetails()}` 使 renderSlaDetails
+         * 开头的 `!selectedSlaTarget` 空态分支结构性死臂（调用点已保证真值）。
+         * 去门直渲——未选中时呈现空态卡（内含跳转目标列表按钮），空态/详情
+         * 双态均可达。 */}
+        {renderSlaDetails()}
       </div>
+
+      {/* T-bug-20 修复（2026-12-12 W14）：showConfirmDialog/itemToDelete 原写不读——
+       * 行内删除钮置位后无任何确认框渲染（W11 死臂登记项），补 AlertDialog 出口
+       * 接通 handleDeleteSlaTarget 全链（含删除选中目标清空选中臂）。 */}
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除SLA目标</AlertDialogTitle>
+            <AlertDialogDescription>
+              此操作将永久删除该SLA目标及其全部配置，是否继续？
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowConfirmDialog(false)}>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteSlaTarget}>确认删除</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
+
+/* T-bug-12 修复补遗（2026-12-12 W11）：原文件无任何 export 语句——组件
+ * 对外不可导入（`import SLAMonitor from '.../SLAMonitor'` 得 undefined，
+ * 渲染即 "Element type is invalid" 硬崩溃）。补默认导出收口。 */
+export default SLAMonitor;

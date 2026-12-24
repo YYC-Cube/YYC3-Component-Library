@@ -12,7 +12,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Tabs, TabsContent, TabsList, TabsTrigger, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Badge, Separator, Checkbox, Progress } from '@/components/ui/';
 import { Plus, Trash2, Edit, Save, X, Check, Bell, LineChart, Shield, Target, Calendar, Clock, ChevronRight, HelpCircle, RefreshCw, Award, AlertTriangle, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/';
-import { TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/';
+import { TooltipProvider, TooltipTrigger, TooltipContent, Tooltip } from '@/components/ui/';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -1362,15 +1362,19 @@ const SLAMonitoring: React.FC = () => {
                           {action.name}
                         </label>
                         {action.requiresApproval && (
+                          /* T-bug-13 修复（2026-12-12 W11）：TooltipTrigger 脱离
+                           * Tooltip 上下文渲染即崩——补 Tooltip 包裹。 */
                           <TooltipProvider>
-                            <TooltipTrigger>
-                              <Badge variant="outline" className="text-xs ml-1">
-                                需要审批
-                              </Badge>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">执行此操作需要人工审批</p>
-                            </TooltipContent>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <Badge variant="outline" className="text-xs ml-1">
+                                  需要审批
+                                </Badge>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">执行此操作需要人工审批</p>
+                              </TooltipContent>
+                            </Tooltip>
                           </TooltipProvider>
                         )}
                       </div>

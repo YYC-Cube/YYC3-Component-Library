@@ -33,6 +33,13 @@ try {
   
   console.log('3. 声音参数基础结构验证通过');
   
+  // ── W23 死臂归档登记（2026-12-13，非 bug）：本 try 体仅含 console.log——
+  // 结构上恒不抛，catch 为死臂（unreachable）。以下 5/6 两步同构（对象字面量
+  // + console.log，恒不抛）。外层 catch（本文件末）亦死臂：try 体只有
+  // console.log + 对象字面量，而真 require 在文件顶部（L5/L7）try 之外——
+  // require 失败直接顶层抛、绕过该 catch（W22 emotion-sound-w22.test.tsx
+  // 裸 import rejects 实证：catch 未拦截）。四臂均注记固化不重构（验证脚本
+  // 历史件，按「不硬造」原则登记为主）。 ──
   // 检查是否存在枚举类型定义
   try {
     console.log('4. 类型导入验证通过');

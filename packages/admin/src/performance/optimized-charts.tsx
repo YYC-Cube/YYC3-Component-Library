@@ -154,7 +154,7 @@ export function OptimizedLineChart({
     // 创建下载链接
     const link = document.createElement("a")
     link.href = url
-    link.setAttribute("download", `${title.replace(/\s+/g, "_")}.csv`)
+    link.setAttribute("download", `${(title ?? "chart").replace(/\s+/g, "_")}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

@@ -45,8 +45,8 @@ const panelMeta: Record<PanelType, { label: string; icon: React.ElementType; col
   "task-board": { label: "任务看板", icon: LayoutDashboard, color: "#00ff87" },
 };
 
-/* ─── 放置区域类型 ─── */
-type DropZone = "left" | "right" | "top" | "bottom" | "center" | null;
+/* ─── 放置区域类型（W24 死状态甄别后删除：DropZone 联合类型仅被下方
+   已删死状态引用——「跨区放置高亮」设计未接线残留，见 W24 甄别注记）─── */
 
 /* ─── 拖拽预览卡片 ─── */
 const DragPreviewCard: React.FC<{
@@ -97,85 +97,6 @@ const DragPreviewCard: React.FC<{
   );
 };
 
-/* ─── 放置指示器 ─── */
-const DropIndicator: React.FC<{
-  zone: DropZone;
-  containerRect: DOMRect | null;
-}> = ({ zone, containerRect }) => {
-  if (!zone || !containerRect) return null;
-
-  const positions: Record<string, React.CSSProperties> = {
-    left: {
-      left: containerRect.left,
-      top: containerRect.top,
-      width: containerRect.width * 0.5,
-      height: containerRect.height,
-    },
-    right: {
-      left: containerRect.left + containerRect.width * 0.5,
-      top: containerRect.top,
-      width: containerRect.width * 0.5,
-      height: containerRect.height,
-    },
-    top: {
-      left: containerRect.left,
-      top: containerRect.top,
-      width: containerRect.width,
-      height: containerRect.height * 0.5,
-    },
-    bottom: {
-      left: containerRect.left,
-      top: containerRect.top + containerRect.height * 0.5,
-      width: containerRect.width,
-      height: containerRect.height * 0.5,
-    },
-    center: {
-      left: containerRect.left,
-      top: containerRect.top,
-      width: containerRect.width,
-      height: containerRect.height,
-    },
-  };
-
-  const style = positions[zone];
-  if (!style) return null;
-
-  return (
-    <div
-      className="fixed pointer-events-none z-[9998] transition-all duration-150"
-      style={{
-        ...style,
-        background: "rgba(0,255,135,0.06)",
-        border: "2px solid rgba(0,255,135,0.25)",
-        borderRadius: "8px",
-      }}
-    >
-      {/* 动发光效果 */}
-      <div
-        className="absolute inset-0 rounded-lg animate-pulse"
-        style={{
-          background: "linear-gradient(135deg, rgba(0,255,135,0.03), rgba(96,239,255,0.03))",
-        }}
-      />
-      {/* 中心文本 */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div
-          className="px-3 py-1.5 rounded-lg"
-          style={{
-            background: "rgba(0,255,135,0.1)",
-            border: "1px solid rgba(0,255,135,0.2)",
-            fontSize: "11px",
-            color: "#00ff87",
-            fontWeight: 500,
-          }}
-        >
-          {zone === "center" ? "合并到此面板" : `放置到${zone === "left" ? "左" : zone === "right" ? "右" : zone === "top" ? "上" : "下"}侧`}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 /* ─── 吸附对齐线 ─── */
 const SnapLines: React.FC<{ lines: { x?: number; y?: number }[] }> = ({ lines }) => (
   <>
@@ -204,14 +125,16 @@ export const DragOverlay: React.FC = () => {
     itemType: monitor.getItemType(),
   }));
 
-  const [dropZone, setDropZone] = useState<DropZone>(null);
+  // W24 死状态甄别（W23 登记残留项复核）：原 `const [dropZone, setDropZone]
+  // = useState<DropZone>(null)` 声明后恒不读（唯一写点 = 本 effect 早退分支
+  // 的 setDropZone(null) 重置）——真死臂实证，对齐 W22 DropIndicator 双副本
+  // 死组件源删先例摘除；快照预览/吸附线/遮罩为活链不受影响。
   const [snapLines, setSnapLines] = useState<{ x?: number; y?: number }[]>([]);
 
   // Calculate snap lines based on existing panel boundaries
   useEffect(() => {
     if (!isDragging || !currentOffset) {
       setSnapLines([]);
-      setDropZone(null);
       return;
     }
 

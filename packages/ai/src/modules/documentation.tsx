@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronDown, ChevronUp, Copy, Check, Download, BookOpen, Code, ShieldCheck, GitPullRequest, FileText, BarChart3 } from 'lucide-react';
-import { BrandButton } from '@/components/ui/brand-button';
-import { BrandCard } from '@/components/ui/brand-card';
+// W23 断链修复（2026-12-13）：brand-button/brand-card 真身在 src/ui/*，原导入
+// '@/components/ui/brand-*' 静态 alias 改写为 packages/ui/src/brand-*（缺件）→
+// 落 yyc3AiUnresolvedStub 虚拟桩、具名导入运行时恒 undefined（W23 探针实证：
+// __yyc3UnresolvedStub=true + BrandButton typeof undefined + 直接渲染即抛
+// "Element type is invalid"）。W15 批测试绿系 vi.mock 按缺件 id 键控薄桩所蔽
+// （modules-w15-batch 首部两注册），非 mock 上下文（运行时/构建）必崩。
+// 采用相对导入而非 '@/ui/*'：静态 alias 教育兜底规则（@/ 排除 src/lib/types 外
+// 全劫持）先于 pre 插件 rewrite source，'@/ui/*' 会被劫持到 education/src/ui/*
+// 缺件路径落虚拟桩（W22 实证先例）。相对导入直落真身文件，绕开整条劫持链。
+// 同病先例：emotion-sound-platform/components.tsx（W22 已修）。
+import { BrandButton } from '../ui/brand-button';
+import { BrandCard } from '../ui/brand-card';
 
 const MarkdownPreview = ({ content }: { content: string }) => {
   return (

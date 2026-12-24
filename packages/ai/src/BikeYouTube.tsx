@@ -83,7 +83,7 @@ export function BikeYouTube() {
     'Play chill music',
     'Skip this song',
     'Pause music',
-    'Turn up volume',
+    'Volume up',
     'Shuffle playlist'
   ];
 
@@ -194,12 +194,16 @@ export function BikeYouTube() {
       handleNext();
     } else if (lowerCommand.includes('pause') || lowerCommand.includes('stop')) {
       setIsPlaying(false);
+    } else if (lowerCommand.includes('shuffle')) {
+      // W33 真修②：shuffle 分支前置——原序 'play' 分支先命中
+      // 'shuffle playlist' 内的 'play'（'playlist' 子串），shuffle 分支
+      // 永不可达（与 voiceCommands[5] 'Turn up volume'/'volume up' 失配
+      // 同族语义债，W33 双根修）
+      setIsShuffled(!isShuffled);
     } else if (lowerCommand.includes('play')) {
       setIsPlaying(true);
     } else if (lowerCommand.includes('volume up')) {
       setVolume(prev => Math.min(100, prev + 20));
-    } else if (lowerCommand.includes('shuffle')) {
-      setIsShuffled(!isShuffled);
     }
   };
 
@@ -387,7 +391,7 @@ export function BikeYouTube() {
         <div className="mt-4 p-3 rounded-lg bg-purple-500/10 border border-purple-500/20">
           <div className="text-xs text-purple-300 mb-1">🎵 Voice Commands:</div>
           <div className="text-xs text-gray-400">
-            "Play rock music" • "Skip this song" • "Pause music" • "Turn up volume"
+            "Play rock music" • "Skip this song" • "Pause music" • "Volume up"
           </div>
         </div>
 

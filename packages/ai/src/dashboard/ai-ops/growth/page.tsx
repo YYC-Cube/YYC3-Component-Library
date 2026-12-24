@@ -2,6 +2,19 @@
 
 import { analyzeGrowthPath } from '@/lib/ai-ops-expansion/growth-path-analyzer'
 
+// W24 真修（W24 冒烟实证 ReferenceError）：原文件调用未定义的
+// fetchEmployeeProfile——页面渲染即崩。对齐 forecast/page
+// fetchFinancialInput 先例补回页内模拟数据源。
+async function fetchEmployeeProfile() {
+  // 可替换为真实数据源（API/数据库）；此处使用模拟数据
+  return {
+    name: 'W24 员工',
+    currentRole: '数据工程师',
+    skills: ['SQL', 'Python', '数仓建模'],
+    performanceScore: 86,
+  }
+}
+
 export default async function GrowthDashboard() {
   const profile = await fetchEmployeeProfile() // 模拟或真实数据
   const result = analyzeGrowthPath(profile)

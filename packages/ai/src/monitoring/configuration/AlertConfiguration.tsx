@@ -12,7 +12,11 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Tabs, TabsContent, TabsList, TabsTrigger, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Badge, Separator, Checkbox } from '@/components/ui/';
 import { Plus, Trash2, Edit, Save, X, Check, Bell, Mail, Send, Slack, Phone, Users, Settings, AlertCircle, Shield, Info, Zap, Clock, Filter, ChevronRight, HelpCircle } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/';
-import { TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/';
+/* T-bug-13 修复（2026-12-12 W11）：原 import 缺 Tooltip——下方通知渠道徽章
+ * 以 <TooltipProvider><TooltipTrigger> 裸配对渲染，TooltipTrigger 脱离
+ * Tooltip 上下文即抛 "must be used within Tooltip"，规则表任何含
+ * notifyChannels 的行渲染即崩。补 Tooltip 包裹 + TooltipContent 落地。 */
+import { TooltipProvider, TooltipTrigger, TooltipContent, Tooltip } from '@/components/ui/';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -561,12 +565,15 @@ const AlertConfiguration: React.FC = () => {
                     const channelInfo = getChannelTypeInfo(channel);
                     return (
                       <TooltipProvider key={channel}>
-                        <TooltipTrigger>
-                          <Badge variant="secondary" className="flex items-center">
-                            {channelInfo.icon}
-                            <span className="ml-1 text-xs">{channelInfo.label}</span>
-                          </Badge>
-                        </TooltipTrigger>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="secondary" className="flex items-center">
+                              {channelInfo.icon}
+                              <span className="ml-1 text-xs">{channelInfo.label}</span>
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>{channelInfo.label}</TooltipContent>
+                        </Tooltip>
                       </TooltipProvider>
                     );
                   })}

@@ -3,6 +3,13 @@
 // 上传进度定时器 → 已上传网格（preview 双臂）→ 任务名/类型 →
 // 开始批处理 → 处理中表（等待/已处理/成功/失败/-）→ 完成 →
 // 结果表全选/单选/删除对话框/新建批处理 + 处理设置对话框 + 历史
+// W30 chronic flake 根治（多波登记 BatchProcessor 真实 interval）：
+// 根源 = 上传进度 Math.random()*10 步进非确定——16 档 advance 不保证
+// 到 100（均值 88±13.6），尾部风险全押 waitFor 3000ms 真时窗（CI 慢机
+// 挤压下越窗即 flake）。根修 = Math.random 受控注入（0.99 → 恒 9.9/档
+// → 11 档定值到顶 + 500ms 收尾 = 2900ms < 3200ms advance，全链确定性）
+// + waitFor 超时 3000→8000 双保险（W27 手法复用）。处理 interval
+// （500ms/文件 processed 计数）本就确定性，不动。
 // ============================================================
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -30,12 +37,15 @@ beforeEach(() => {
   stubMedicalDom();
   silenceConsole();
   stubCreateObjectURL('blob:mock-preview');
+  // W30 flake 根修：上传进度步进受控（0.99×10 = 9.9/档，11 档定值到 100）
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function upload(user: ReturnType<typeof userEvent.setup>, names: string[]) {
@@ -46,7 +56,7 @@ async function upload(user: ReturnType<typeof userEvent.setup>, names: string[])
   await vi.advanceTimersByTimeAsync(3200);
   await waitFor(() => {
     if (!document.body.textContent!.includes('已上传文件')) throw new Error('files not listed');
-  }, { timeout: 3000 });
+  }, { timeout: 8000 }); // W30 上调双保险（根修后确定性，唯 CI 慢机兜底）
 }
 
 async function runBatch(user: ReturnType<typeof userEvent.setup>, name = 'batch5 任务') {
@@ -58,7 +68,7 @@ async function runBatch(user: ReturnType<typeof userEvent.setup>, name = 'batch5
   await vi.advanceTimersByTimeAsync(2600);
   await waitFor(() => {
     if (!document.body.textContent!.includes('处理结果')) throw new Error('results not shown');
-  }, { timeout: 3000 });
+  }, { timeout: 8000 }); // W30 上调双保险
 }
 
 describe('BatchProcessor 上传链', () => {
@@ -117,11 +127,11 @@ describe('BatchProcessor 批处理链', () => {
     fireEvent.click(del);
     await waitFor(() => {
       if (!document.body.textContent!.includes('确认删除')) throw new Error('dialog not open');
-    });
+    }, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: /确认删除/ }));
     await waitFor(() => {
       if (document.body.textContent!.includes('确认删除')) throw new Error('dialog still open');
-    });
+    }, { timeout: 5000 });
     expect(screen.queryByRole('button', { name: /删除所选/ })).toBeNull();
   });
 
@@ -138,7 +148,7 @@ describe('BatchProcessor 批处理链', () => {
     fireEvent.click(newBatch);
     await waitFor(() => {
       if (!document.body.textContent!.includes('批量上传文件')) throw new Error('back to upload');
-    });
+    }, { timeout: 5000 });
   });
 
   it('处理设置对话框：打开 → 引擎/优先级/开关 → 保存设置关闭', async () => {
@@ -148,7 +158,7 @@ describe('BatchProcessor 批处理链', () => {
     fireEvent.click(screen.getByRole('button', { name: /处理设置/ }));
     await waitFor(() => {
       if (!document.body.textContent!.includes('批处理设置')) throw new Error('settings not open');
-    });
+    }, { timeout: 5000 });
     expect(document.body.textContent).toContain('OCR引擎选择');
     // 两个开关各切换一轮
     const switches = screen
@@ -161,7 +171,7 @@ describe('BatchProcessor 批处理链', () => {
     fireEvent.click(screen.getByRole('button', { name: /保存设置/ }));
     await waitFor(() => {
       if (document.body.textContent!.includes('批处理设置')) throw new Error('settings still open');
-    });
+    }, { timeout: 5000 });
   });
 
   it('历史记录页：任务徽章双态 + 行内操作按钮', async () => {

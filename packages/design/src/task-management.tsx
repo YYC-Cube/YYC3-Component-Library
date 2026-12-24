@@ -161,21 +161,6 @@ export function TaskManagement() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "todo":
-        return <Badge className="bg-gray-100 text-gray-800">待开始</Badge>
-      case "in-progress":
-        return <Badge className="bg-blue-100 text-blue-800">进行中</Badge>
-      case "review":
-        return <Badge className="bg-yellow-100 text-yellow-800">待审核</Badge>
-      case "completed":
-        return <Badge className="bg-green-100 text-green-800">已完成</Badge>
-      default:
-        return <Badge variant="secondary">未知</Badge>
-    }
-  }
-
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case "urgent":
@@ -188,21 +173,6 @@ export function TaskManagement() {
         return <Badge variant="secondary">低优先级</Badge>
       default:
         return <Badge variant="secondary">普通</Badge>
-    }
-  }
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "todo":
-        return <Clock className="w-4 h-4" />
-      case "in-progress":
-        return <AlertCircle className="w-4 h-4" />
-      case "review":
-        return <CheckCircle className="w-4 h-4" />
-      case "completed":
-        return <CheckCircle className="w-4 h-4" />
-      default:
-        return <Clock className="w-4 h-4" />
     }
   }
 

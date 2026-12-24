@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@yyc3/ui/card"
 import { Button } from "@yyc3/ui/button"
 import { Badge } from "@yyc3/ui/badge"
@@ -55,6 +55,10 @@ export function VoiceControlPanel({ onCommandExecuted, onSpeechResult, className
   const [continuousListening, setContinuousListening] = useState(true)
   const [autoSpeak, setAutoSpeak] = useState(false)
   const [showInterimResults, setShowInterimResults] = useState(true)
+  // 真 bug 修复（批次③）：识别回调注册于 mount 期空依赖 useEffect，直接读 autoSpeak
+  // 会捕获旧值（恒 false）→ 开关打开后自动播报永不生效。以 ref 同步最新值供回调读取。
+  const autoSpeakRef = useRef(autoSpeak)
+  autoSpeakRef.current = autoSpeak
 
   // 服务实例
   const speechManager = multiLanguageSpeechManager
@@ -73,8 +77,8 @@ export function VoiceControlPanel({ onCommandExecuted, onSpeechResult, className
       setRecognitionError(null)
       onSpeechResult?.(result)
 
-      // 自动播报识别结果
-      if (autoSpeak && result.isFinal) {
+      // 自动播报识别结果（读 ref 防陈旧闭包）
+      if (autoSpeakRef.current && result.isFinal) {
         speakText(`识别到：${result.transcript}`)
       }
     })

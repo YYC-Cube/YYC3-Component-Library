@@ -10,8 +10,15 @@ import type { YYC3EmotionState, YYC3SoundParameters } from './emotion-sound-type
 import { useYYC3EmotionSound } from './index';
 
 import { Avatar } from '@/components/ui/avatar'
-import { BrandButton } from '@/components/ui/brand-button'
-import { BrandCard } from '@/components/ui/brand-card'
+// W22 断链修复（2026-12-13）：brand-button/brand-card 真身在 src/ui/*，原导入
+// '@/components/ui/brand-*' 两级皆无此件（ui 包无、ai components/ui 副本无）→
+// 具名导入运行时恒 undefined、六组件渲染即崩。采用相对导入而非 '@/ui/*'：
+// vitest 静态 alias（教育兜底规则）先于 atAliasPerPackage 插件 rewrite source，
+// 裸 '@/ui/*' 会被劫持到 education 缺件路径落虚拟桩（YYC3_ALIAS_DEBUG 实证
+// at-entry 零命中）。相对导入直落文件，绕开整条 alias 劫持链。同病文件：
+// modules/documentation.tsx（W23 输入清单登记，本波不动）。
+import { BrandButton } from '../../ui/brand-button'
+import { BrandCard } from '../../ui/brand-card'
 import { CardContent, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
