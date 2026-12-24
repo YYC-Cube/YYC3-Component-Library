@@ -1,8 +1,9 @@
 // ============================================================
 // YYC³ · S3 入库件测试 DataTable（2026-12-01）
+// 增强（2026-12-06 反向增强批）：搜索/排序/分页/行点击新 props 分支用例
 // ============================================================
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { DataTable, type DataTableColumn } from '../data-table'
 
@@ -66,5 +67,84 @@ describe('DataTable', () => {
     const tds = container.querySelectorAll('td')
     expect(tds.length).toBe(1)
     expect(tds[0].textContent).toBe('')
+  })
+
+  // ---- 反向增强批新增分支（缺省关：不传新 props 时既有行为不变）----
+
+  it('缺省关：不传 searchable/paginated 时无搜索条无分页脚注', () => {
+    render(<DataTable data={USERS} columns={COLUMNS} rowKey={(u) => u.id} />)
+    expect(screen.queryByLabelText('搜索表格内容')).toBeNull()
+    expect(screen.queryByLabelText('上一页')).toBeNull()
+  })
+
+  it('searchable：关键词过滤行 + 清空恢复', () => {
+    render(
+      <DataTable data={USERS} columns={COLUMNS} rowKey={(u) => u.id} searchable searchPlaceholder="搜索用户…" />,
+    )
+    const input = screen.getByLabelText('搜索表格内容') as HTMLInputElement
+    expect(input.placeholder).toBe('搜索用户…')
+
+    fireEvent.change(input, { target: { value: '张三' } })
+    expect(screen.getByText('张三')).toBeTruthy()
+    expect(screen.queryByText('李四')).toBeNull()
+
+    fireEvent.change(input, { target: { value: '不存在词' } })
+    expect(screen.getByText('暂无数据')).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: '  ' } })
+    expect(screen.getByText('李四')).toBeTruthy()
+  })
+
+  it('sortable：点列头三轮切换 asc→desc→取消', () => {
+    const rows = [
+      { id: 'a', name: '甲', score: 3 },
+      { id: 'b', name: '乙', score: 1 },
+      { id: 'c', name: '丙', score: 2 },
+    ]
+    const cols: DataTableColumn<(typeof rows)[number]>[] = [
+      { key: 'name', header: '姓名' },
+      { key: 'score', header: '分数', label: '分数字段', sortable: true },
+    ]
+    render(<DataTable data={rows} columns={cols} rowKey={(r) => r.id} />)
+
+    const headBtn = screen.getByLabelText('按 分数字段 排序')
+    fireEvent.click(headBtn) // asc
+    let tds = screen.getAllByText(/^\d+$/)
+    expect(tds.map((t) => t.textContent)).toEqual(['1', '2', '3'])
+
+    fireEvent.click(headBtn) // desc
+    tds = screen.getAllByText(/^\d+$/)
+    expect(tds.map((t) => t.textContent)).toEqual(['3', '2', '1'])
+
+    fireEvent.click(headBtn) // 取消
+    tds = screen.getAllByText(/^\d+$/)
+    expect(tds.map((t) => t.textContent)).toEqual(['3', '1', '2']) // 原序
+  })
+
+  it('paginated：pageSize 切页 + 页脚总数 + 边界 disabled', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, name: `行${i}` }))
+    const cols: DataTableColumn<(typeof rows)[number]>[] = [{ key: 'name', header: '名称' }]
+    render(<DataTable data={rows} columns={cols} rowKey={(r) => r.id} paginated pageSize={10} />)
+
+    expect(screen.getByText('第 1 / 2 页 · 共 12 条')).toBeTruthy()
+    expect(screen.getByText('行0')).toBeTruthy()
+    expect(screen.queryByText('行11')).toBeNull()
+    expect((screen.getByLabelText('上一页') as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.click(screen.getByLabelText('下一页'))
+    expect(screen.getByText('第 2 / 2 页 · 共 12 条')).toBeTruthy()
+    expect(screen.getByText('行11')).toBeTruthy()
+    expect(screen.queryByText('行0')).toBeNull()
+    expect((screen.getByLabelText('下一页') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('onRowClick：行点击回调 + cursor-pointer 类', () => {
+    const onClick = vi.fn()
+    const { container } = render(<DataTable data={USERS} columns={COLUMNS} rowKey={(u) => u.id} onRowClick={onClick} />)
+    const row = screen.getByText('张三').closest('tr')!
+    expect(row.className).toContain('cursor-pointer')
+    fireEvent.click(row)
+    expect(onClick).toHaveBeenCalledWith(USERS[0])
+    expect(container).toBeTruthy()
   })
 })

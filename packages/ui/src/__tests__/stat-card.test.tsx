@@ -1,5 +1,6 @@
 // ============================================================
 // YYC³ · S3 入库件测试 StatCard（2026-12-01）
+// 增强（2026-12-06 反向增强批）：change 系/description/loading/trendClassName 分支用例
 // ============================================================
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -60,5 +61,40 @@ describe('StatCard', () => {
   it('className 透传到卡片根', () => {
     render(<StatCard title="A" value="1" className="border-zinc-800" />)
     expect(document.querySelector('.border-zinc-800')).not.toBeNull()
+  })
+
+  // ---- 反向增强批新增分支 ----
+
+  it('change 别名：无 trendValue 时 change 生效（蓝图 drop-in 面）', () => {
+    render(<StatCard title="A" value="1" trend="up" change="+12.5%" />)
+    expect(screen.getByText('+12.5%')).toBeTruthy()
+  })
+
+  it('trendValue 优先于 change（并存取规范名）', () => {
+    render(<StatCard title="A" value="1" trend="up" trendValue="+9%" change="+12.5%" />)
+    expect(screen.getByText('+9%')).toBeTruthy()
+    expect(screen.queryByText('+12.5%')).toBeNull()
+  })
+
+  it('changeLabel：趋势脚注后缀渲染', () => {
+    render(<StatCard title="A" value="1" trend="up" change="+12.5%" changeLabel="vs 上周" />)
+    expect(screen.getByText('vs 上周')).toBeTruthy()
+  })
+
+  it('description：数值下补充说明行', () => {
+    render(<StatCard title="A" value="1" description="近 30 天口径" />)
+    expect(screen.getByText('近 30 天口径')).toBeTruthy()
+  })
+
+  it('loading：骨架占位替代值区，趋势区隐藏', () => {
+    render(<StatCard title="A" value="1" trend="up" change="+1%" loading />)
+    expect(screen.getByTestId('stat-card-skeleton')).toBeTruthy()
+    expect(screen.queryByText('1')).toBeNull()
+    expect(screen.queryByText('+1%')).toBeNull()
+  })
+
+  it('trendClassName：覆盖趋势字形配色', () => {
+    render(<StatCard title="A" value="1" trend="up" change="+1%" trendClassName="text-cyan-400" />)
+    expect(screen.getByText('▲').className).toContain('text-cyan-400')
   })
 })
