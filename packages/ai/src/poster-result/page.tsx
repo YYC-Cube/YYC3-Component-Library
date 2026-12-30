@@ -14,7 +14,10 @@ export default function PosterResultPage() {
   const [poster, setPoster] = useState<GeneratedPoster | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [selectedTheme, setSelectedTheme] = useState<PosterConfig["theme"]>(theme)
-  const [showSettings, setShowSettings] = useState(false)
+  // W36 源清登记：showSettings 死状态已删除（2026-12-17）——只写不读（原 L17
+  // 声明 + L205/L296 双写点 + handleThemeChange 复位写，JSX 零读点，toggle 无
+  // 可观察效果），W35 真发现登记后按 enhanced-emotional-system 死代码先例删除；
+  // 登记见 w36-pages-deep.test.tsx 头注。
   const [copySuccess, setCopySuccess] = useState(false)
   const [shareSuccess, setShareSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +61,6 @@ export default function PosterResultPage() {
 
   const handleThemeChange = (newTheme: PosterConfig["theme"]) => {
     setSelectedTheme(newTheme)
-    setShowSettings(false)
   }
 
   const handleDownload = () => {
@@ -202,7 +204,6 @@ export default function PosterResultPage() {
 
           <div className="flex items-center space-x-2">
             <button
-              onClick={() => setShowSettings(!showSettings)}
               className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
               title="主题设置"
             >
@@ -292,10 +293,7 @@ export default function PosterResultPage() {
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">主题选择</h3>
-                <button
-                  onClick={() => setShowSettings(!showSettings)}
-                  className="p-1 text-gray-400 hover:text-gray-600"
-                >
+                <button className="p-1 text-gray-400 hover:text-gray-600">
                   <Settings className="w-4 h-4" />
                 </button>
               </div>
@@ -403,15 +401,10 @@ export default function PosterResultPage() {
         </div>
       )}
 
-      {/* 错误提示 */}
-      {error && (
-        <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-lg shadow-lg z-50">
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 text-white hover:text-gray-200">
-            ×
-          </button>
-        </div>
-      )}
+      {/* W36 源清登记：页底错误横幅+× 关闭钮已删除（2026-12-17）——error 置位
+          即上方 L148 早退换整页错误屏，主 return 永不可达（W34/W35 双波登记的
+          死横幅），按 DropIndicator/emotion-sound 死代码先例删除；error 状态
+          本体保留（驱动早退错误屏）；登记见 w36-pages-deep.test.tsx 头注。 */}
     </div>
   )
 }

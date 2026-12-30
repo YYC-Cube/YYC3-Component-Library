@@ -8,11 +8,10 @@
  *   ②InlineBar AI 拒绝非 Error 值→error 通知 message ''（L477 cond false 侧）。
  *   ③toolbar AI 拒绝非 Error 值→error 通知（L125 语句+err instanceof Error
  *   cond false 侧——W34 仅 Error 型拒绝）。
- *   【登记维持·不攻坚】ICON_MAP fallback（L226 binary-expr slot1）：action.icon
- *   全集来自 ACTION_DEFINITIONS 恒有名值，UI 面无未知 icon 注入口——数据级
- *   fallback 臂登记；L102/L463 !context 早退守卫（toolbar/InlineBar 渲染门
- *   context 恒真——结构性不可达登记）；L472 ACTION_DEFINITIONS.find miss 兜底
- *   ''（handleAction 仅受 qa.type 派发恒命中——登记）。
+ *   【W36 甄别翻转（2026-12-30）】L102/L463 !context 早退死守卫——W35 登记
+ *   维持项经 W36 甄别裁决「保留留矿」，三据见 w36-qa-app-d 头注（TS 窄化
+ *   承载/store API 原子性但 setState 公开可变/双副本孪生同步约束）。ICON_MAP
+ *   fallback（L226）与 find miss 兜底（L121/L472）登记维持不重复攻坚。
  *   手法库复用：components 副本四断链 union 锚厂（W33 weak-c/W34 同键注册）+
  *   fake timers advanceTimersByTimeAsync（W34 toolbar 复位同式）+fireEvent
  *   直击保 clipboard 桩（W33）。

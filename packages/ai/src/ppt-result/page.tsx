@@ -68,6 +68,11 @@ export default function PPTResultPage() {
       if (foundPPT) {
         setPPT(foundPPT)
         setActiveSlideIndex(0) // 重置为第一张幻灯片
+        // W36 真修（2026-12-17）：命中分支原缺 setIsLoading(false)——分享链
+        // 直链 /ppt-result?id=X 冷进入恒挂「正在智能生成PPT...」spinner
+        // （isLoading 初值 true，主 return 永不可达，仅生成链路径可出主面）。
+        // 修复后 id 命中与生成双路均可达主渲染面；锁见 w36-ppt-result-d。
+        setIsLoading(false)
       } else {
         console.warn("未找到PPT ID:", pptId)
         // 尝试从参数生成
