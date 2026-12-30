@@ -5,10 +5,11 @@
  *   ①copy 失败 catch 臂（clipboard.writeText reject→setError「复制失败，请重试」
  *   →整页错误屏——L148 error 先于 poster 渲染早退）+copy 成功 2s 自复位（L93
  *   setTimeout）。
- *   【真发现登记】页底 fixed 错误横幅+× 关闭钮（L406-414）=死代码——error 置位
- *   即 L148 早退换错误屏，横幅所在主 return（L191+）永不可达；W33「× 关闭」
- *   实为 parentElement.querySelector('button') 误点「重新生成」钮（横幅×从未
- *   渲染）。本批按错误屏语义断言+死臂登记。
+ *   【W36 登记翻转（2026-12-30）】页底 fixed 错误横幅+× 关闭钮已删除（W34
+ *   真发现登记 → W36 按 emotion-sound 死代码先例源清+源内注记）——error 置位
+ *   即 L148 早退换错误屏，横幅所在主 return 永不可达；W33「× 关闭」实为
+ *   parentElement.querySelector('button') 误点「重新生成」钮（横幅×从未渲染）。
+ *   本批按错误屏语义断言（语义保持），死代码本体已于 W36 移除。
  *   ②share 深失败链：share() reject→catch clipboard 回退成功（L120-124）/
  *   share reject+clipboard 也 reject→setError「分享失败，请手动复制链接」
  *   （L126-127）+share 成功 2s 自复位（L113）。
@@ -16,8 +17,9 @@
  *   /placeholder.svg 兜底臂（L257）。
  *   ④poster null 页（generateFromQuery 返回 undefined→「海报生成失败」+返回
  *   router.back——L175-189）。
- *   ⑤header ArrowLeft 返回（L197）+Palette/Settings 两处 setShowSettings toggle
- *   （L205/296）+快速操作三钮 router.push（L360/368/376——results/mindmap/
+ *   ⑤header ArrowLeft 返回（L197）+Palette/Settings 两处钮（原 setShowSettings
+ *   toggle L205/296——W36 showSettings 死状态源清后为无 onClick 存活钮，点击
+ *   no-op 语义保持）+快速操作三钮 router.push（L360/368/376——results/mindmap/
  *   community/share 三链）。
  *   ⑥loading.tsx ×2（poster-result/generate-ppt 骨架 null 面首采）。
  *   手法库复用：next/navigation 稳定单例+poster-generator 断链单厂 mock
@@ -234,7 +236,7 @@ describe('PosterResultPage B 面', () => {
     expect(navCtl.back).toHaveBeenCalled();
   });
 
-  it('header ArrowLeft 返回+Palette/Settings 双 setShowSettings toggle（L205/296）', async () => {
+  it('header ArrowLeft 返回+Palette/Settings 双钮存活（W36 showSettings 源清后 no-op——原 L205/296 toggle）', async () => {
     await mountGenerated();
     // header 左箭头
     const backBtn = document.querySelector('header button.p-2')! as HTMLElement;
@@ -249,7 +251,7 @@ describe('PosterResultPage B 面', () => {
     );
     expect(settingsBtns.length).toBeGreaterThanOrEqual(1);
     fireEvent.click(settingsBtns[settingsBtns.length - 1]);
-    // toggle 双向无可见面板（仅 state 翻转不炸）
+    // toggle 双向无可见面板（W36 源清后纯 no-op 点击不炸——语义保持）
     expect(screen.getByText('主题选择')).toBeInTheDocument();
   });
 

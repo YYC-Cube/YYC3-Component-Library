@@ -24,20 +24,28 @@ function atAliasPerPackage(): Plugin {
       if (process.env.YYC3_ALIAS_DEBUG && source.startsWith('@'))
         console.log('[at-entry]', dirname, '|', source, '| imp:', String(importer).slice(-45));
       if (!source.startsWith('@/') || !importer) return null;
-      const m = /\/packages\/([^/]+)\//.exec(importer);
-      if (!m) return null;
       const rel = source.slice(2);
-      const roots = new Set<string>();
-      const pkgIdx = importer.indexOf(`/packages/${m[1]}/`);
-      if (pkgIdx > 0) roots.add(importer.slice(0, pkgIdx));
-      roots.add(process.cwd());
-      if (dirname.length > 1) roots.add(dirname);
-      for (const root of roots) {
-        // 批次③W2（2026-12-05）修复：root === dirname 分支原取 packagesDir
-        // 漏拼 `/<包名>/`——项目内 importer 的 root 恒等于 dirname，导致该插件
-        // 对一切裸 `@/x` 断链（ai lib 层 `@/lib`/`@/types` 运行时值导入全被
-        // 虚拟桩吞掉）。统一按 `root/packages/<包名>` 装配。
-        const base = root === dirname ? path.join(packagesDir, m[1]) : path.join(root, 'packages', m[1]);
+      // 批次③W36（2026-12-30）修复：仓库迁居 components/packages/ 后 importer
+      // 绝对路径先含 `/packages/YYC3-Component-Library/`（仓库自身目录名）再含
+      // 真 `/packages/ai/` 段——原「首个 /packages/X/ 匹配」单包名抽取取到仓库名，
+      // 全候选落空 → `@/x` 全量坠入 yyc3AiUnresolvedStub 虚拟桩（本地单跑
+      // voiceUtils/gestureUtils undefined 族红、CI 干净检出路径无前缀段不受影响，
+      // w34-ppt-b 等本地复现实证）。改为 matchAll 全匹配 × 存在性校验候选：
+      // 每个匹配包名分别按 packagesDir 直拼 / importer 前缀根 / cwd 三向装配
+      // base，fs 存在者胜出——迁移鲁棒（任意含 /packages/ 前缀的仓址均自愈），
+      // 旧路径语义不变（首个真包候选命中序与原单匹配一致）。
+      // 注意尾斜杠须用 (?=\/) 前瞻不消费——否则首个匹配吞掉共享 '/'，
+      // 紧随的真包段 /packages/ai/ 永不再匹配（实证仅得仓库名单匹配）。
+      const pkgNames = [...importer.matchAll(/\/packages\/([^/]+)(?=\/)/g)].map((m) => m[1]);
+      if (pkgNames.length === 0) return null;
+      const bases = new Set<string>();
+      for (const name of pkgNames) {
+        bases.add(path.join(packagesDir, name));
+        const pkgIdx = importer.indexOf(`/packages/${name}/`);
+        if (pkgIdx > 0) bases.add(path.join(importer.slice(0, pkgIdx), 'packages', name));
+        bases.add(path.join(process.cwd(), 'packages', name));
+      }
+      for (const base of bases) {
         for (const relCand of [rel, path.join('src', rel)]) {
           const direct = path.join(base, relCand);
           for (const ext of ['.ts', '.tsx', '.mts', '.cts']) {
