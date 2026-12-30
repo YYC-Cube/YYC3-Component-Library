@@ -7,12 +7,10 @@
  *   回退+「链接已分享!」+2s 自复位（L117 setTimeout）——W34 未采）。
  *   ②settings 齿轮精确锚定（L296——W34 按图标定位实未命中（覆盖实证 L296
  *   未采），本批按「主题选择」卡片容器精确定位补采）。
- *   【真发现登记】showSettings 只写不读死状态：L17 声明+L205/L296 双写点，
- *   JSX 零读点（设置面板无对应渲染分支）——toggle 无可观察效果，状态机死态
- *   登记（两 onClick 副作用=纯 state 写）。
- *   【登记维持·不攻坚】L410 页底错误横幅+× 关闭钮死代码（W34 登记：error
- *   置位即 L148 早退换错误屏，主 return 永不可达）；L40/71/88/101 !query/
- *   !poster 早退守卫（渲染门恒真——W34 登记维持）。
+ *   【W36 登记翻转（2026-12-30）】showSettings 死状态已删除（W35 真发现 →
+ *   W36 按 emotion-sound 先例源清+源内注记，两 onClick 写点随之移除——钮存活
+ *   点击 no-op）；L410 页底死横幅同批删除。L40/71/88/101 !query/!poster 早退
+ *   守卫登记维持（渲染门恒真）。
  *   手法库复用：next/navigation 稳定单例（W25）+poster-generator 断链单厂
  *   mock（W33 weak-b 同厂）+fake timers advanceTimersByTimeAsync+fireEvent
  *   直击保 clipboard 桩（W33/W34）。
@@ -121,7 +119,7 @@ describe('PosterResultPage 残点清（W35）', () => {
     expect(screen.queryByText('链接已分享!')).not.toBeInTheDocument();
   });
 
-  it('settings 齿轮精确锚定（L296）+Palette 双 toggle 点复锁——showSettings 只写不读死状态登记', async () => {
+  it('settings 齿轮精确锚定（原 L296）+Palette 双点复锁——W36 showSettings 源清后 no-op 存活钮', async () => {
     await mountGenerated();
     // 精确锚定：sidebar「主题选择」卡片头部的齿轮钮（页内 lucide-settings
     // 共两枚——另一枚在快速操作「生成思维导图」行，本选择器限定主题卡片内）
@@ -129,8 +127,8 @@ describe('PosterResultPage 残点清（W35）', () => {
     const gearBtn = themeCard.querySelector('button')!;
     expect(gearBtn.querySelector('svg.lucide-settings')).not.toBeNull();
     expect(() => fireEvent.click(gearBtn)).not.toThrow();
-    // showSettings 只写不读（真发现登记）：toggle 无渲染分支可观察——断言
-    // 页面结构恒稳（主题列表/海报预览不受 toggle 影响）
+    // W36 源清后齿轮无 onClick（原 showSettings 只写不读死状态已删除）——
+    // 断言页面结构恒稳（主题列表/海报预览不受点击影响）
     expect(screen.getByText('主题选择')).toBeInTheDocument();
     expect(screen.getByText('海报预览')).toBeInTheDocument();
     // header Palette toggle 点（L205——W34 已采，双点复锁对偶）
